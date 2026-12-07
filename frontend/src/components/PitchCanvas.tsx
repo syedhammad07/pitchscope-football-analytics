@@ -64,7 +64,8 @@ export function PitchCanvas({
 
   const viewBox = useMemo(() => {
     if (zoomHalf && mode !== "events") {
-      return "51 -2 57.5 72";
+      // Attacking 2/3 horizontal crop (x=36 to 108.5) fills wide containers cleanly with center circle context
+      return "36 -2 72.5 72";
     }
     return "-3 -2 111 72";
   }, [zoomHalf, mode]);
@@ -102,11 +103,12 @@ export function PitchCanvas({
       </div>
 
       {/* Pitch SVG Stage */}
-      <div className="relative bg-[#0a0c0e] px-3 py-4 sm:px-5">
+      <div className="relative flex justify-center bg-[#0a0c0e] px-3 py-4 sm:px-5">
         <svg
           viewBox={viewBox}
-          className={`mx-auto block h-auto w-full select-none ${
-            compact ? "max-h-[400px]" : "max-h-[520px]"
+          preserveAspectRatio="xMidYMid meet"
+          className={`block h-auto w-full select-none ${
+            compact ? "max-h-[400px]" : "max-h-[500px]"
           }`}
           role="img"
           aria-label="Tactical football pitch visualization"

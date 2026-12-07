@@ -9,6 +9,7 @@ from app.core.cache import is_cache_fresh, record_fetch_log
 from app.models.entities import (
     Competition,
     Event,
+    MarketValue,
     Match,
     Player,
     PlayerExternalId,
@@ -18,6 +19,7 @@ from app.models.entities import (
     Season,
     Shot,
     Team,
+    Transfer,
 )
 from app.providers.base import (
     ProviderError,
@@ -33,6 +35,7 @@ from app.providers.statsbomb import (
     StatsBombMatchBundle,
     StatsBombOpenDataProvider,
 )
+from app.providers.transfermarkt import TransfermarktProvider
 from app.providers.understat import SUPPORTED_UNDERSTAT_LEAGUES, UnderstatProvider
 from app.validation.validator import compute_per90, compute_xg_per_shot, validate_player_season_data
 
@@ -59,10 +62,12 @@ class IngestionService:
         db: Session,
         understat: UnderstatProvider | None = None,
         statsbomb: StatsBombOpenDataProvider | None = None,
+        transfermarkt: TransfermarktProvider | None = None,
     ):
         self.db = db
         self.understat = understat or UnderstatProvider()
         self.statsbomb = statsbomb or StatsBombOpenDataProvider()
+        self.transfermarkt = transfermarkt or TransfermarktProvider()
 
     # --- Entity lookup / upsert helpers ---
 
@@ -1170,4 +1175,160 @@ class IngestionService:
                 "validation_errors": validation_errors,
                 "validation_warnings": validation_warnings,
             },
+        }
+
+    # --- Sync Transfermarkt Transfers & Historical Market Values (Phase 6) ---
+
+    async def sync_transfermarkt_player(
+        self, player_id: int, *, force: bool = False
+    ) -> dict[str, Any]:
+        player = self.db.get(Player, player_id)
+        if player is None:
+            raise ValueError(f"Player {player_id} not found.")
+
+        entity_key = f"player:{player.id}"
+        fresh, latest = is_cache_fresh(
+            self.db,
+            source="transfermarkt",
+            entity_type="player_financials",
+            entity_key=entity_key,
+            force=force,
+        )
+        if fresh and latest is not None:
+            return {
+                "cached": True,
+                "source": "transfermarkt",
+                "player_id": player.id,
+                "player_name": player.full_name,
+                "records_ingested": latest.records_ingested,
+                "last_updated": latest.fetched_at.isoformat(),
+            }
+
+        existing_ext = self.db.execute(
+            select(PlayerExternalId).where(
+                PlayerExternalId.player_id == player.id,
+                PlayerExternalId.source == "transfermarkt",
+            )
+        ).scalar_one_or_none()
+
+        club_hint = player.current_team.name if player.current_team else None
+        if not club_hint:
+            latest_pss = self.db.execute(
+                select(PlayerSeasonSummary)
+                .where(PlayerSeasonSummary.player_id == player.id)
+                .order_by(PlayerSeasonSummary.minutes.desc())
+                .limit(1)
+            ).scalar_one_or_none()
+            if latest_pss:
+                club_hint = latest_pss.team_name
+
+        try:
+            bundle = await self.transfermarkt.fetch_player_financials(
+                player.full_name,
+                external_id=existing_ext.external_id if existing_ext else None,
+                club_hint=club_hint,
+            )
+        except ProviderError as exc:
+            record_fetch_log(
+                self.db,
+                source="transfermarkt",
+                entity_type="player_financials",
+                entity_key=entity_key,
+                status="failed",
+                http_status=exc.status_code,
+                error_message=str(exc),
+            )
+            self.db.commit()
+            raise
+
+        # Store Transfermarkt external ID mapping
+        if existing_ext is None:
+            self.db.add(
+                PlayerExternalId(
+                    player_id=player.id,
+                    source="transfermarkt",
+                    external_id=bundle.external_id,
+                    match_confidence=0.95,
+                    verified=False,
+                )
+            )
+        if bundle.nationality and not player.nationality:
+            player.nationality = bundle.nationality
+
+        # Replace previous Transfermarkt transfers for this player cleanly to avoid duplicates
+        old_transfers = self.db.execute(
+            select(Transfer).where(
+                Transfer.player_id == player.id,
+                Transfer.source == "transfermarkt",
+            )
+        ).scalars().all()
+        for ot in old_transfers:
+            self.db.delete(ot)
+        self.db.flush()
+
+        for tr in bundle.transfers:
+            self.db.add(
+                Transfer(
+                    player_id=player.id,
+                    from_club=tr.from_club,
+                    to_club=tr.to_club,
+                    transfer_date=tr.transfer_date,
+                    age_at_transfer=tr.age_at_transfer,
+                    fee_eur=tr.fee_eur,
+                    fee_type=tr.fee_type,
+                    fee_reliability=tr.fee_reliability,
+                    source="transfermarkt",
+                    retrieved_at=bundle.retrieved_at,
+                )
+            )
+
+        # Upsert historical market value observations
+        for mv in bundle.valuations:
+            existing_mv = self.db.execute(
+                select(MarketValue).where(
+                    MarketValue.player_id == player.id,
+                    MarketValue.observation_date == mv.observation_date,
+                    MarketValue.source == "transfermarkt",
+                )
+            ).scalar_one_or_none()
+            if existing_mv is None:
+                existing_mv = MarketValue(
+                    player_id=player.id,
+                    observation_date=mv.observation_date,
+                    source="transfermarkt",
+                )
+                self.db.add(existing_mv)
+            existing_mv.value_eur = mv.value_eur
+            existing_mv.club_at_date = mv.club_at_date
+            existing_mv.retrieved_at = bundle.retrieved_at
+
+        total_records = len(bundle.transfers) + len(bundle.valuations)
+        log = record_fetch_log(
+            self.db,
+            source="transfermarkt",
+            entity_type="player_financials",
+            entity_key=entity_key,
+            status="success",
+            http_status=200,
+            records_ingested=total_records,
+            validation_passed=True,
+            validation_summary={
+                "external_id": bundle.external_id,
+                "matched_name": bundle.matched_name,
+                "transfers_count": len(bundle.transfers),
+                "valuations_count": len(bundle.valuations),
+            },
+        )
+        self.db.commit()
+        return {
+            "cached": False,
+            "source": "transfermarkt",
+            "player_id": player.id,
+            "player_name": player.full_name,
+            "matched_name": bundle.matched_name,
+            "external_id": bundle.external_id,
+            "transfers_ingested": len(bundle.transfers),
+            "valuations_ingested": len(bundle.valuations),
+            "records_ingested": total_records,
+            "last_updated": log.fetched_at.isoformat(),
         }

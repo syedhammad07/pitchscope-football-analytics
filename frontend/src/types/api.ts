@@ -249,3 +249,272 @@ export interface DataQualityResponse {
     expires_at: string | null;
   }>;
 }
+
+// --- Phase 5: Expectations & Percentiles ---
+export interface MetricPercentileItem {
+  key: string;
+  label: string;
+  unit: string;
+  value: number;
+  peer_median: number;
+  peer_p25: number;
+  peer_p75: number;
+  percentile: number;
+  higher_is_better: boolean;
+  weight: number;
+  player_other_seasons_avg: number | null;
+  vs_median_delta: number;
+}
+
+export interface ExpectationsResponse {
+  player_id: number;
+  player_name: string;
+  position_evaluated: CanonicalPosition;
+  position_label: string;
+  competition_code: string;
+  competition_name: string;
+  season_year: number;
+  season_label: string;
+  source: string;
+  classification: string;
+  composite_percentile: number | null;
+  rationale: string;
+  sample_confidence: { tier: string; minutes: number; note: string };
+  cohort: { scope: string; peer_count: number; min_minutes: number };
+  expected_vs_actual: Array<{
+    metric: string;
+    actual: number;
+    expected: number;
+    delta: number;
+    interpretation: string;
+  }>;
+  sustainability: string[];
+  metric_percentiles: MetricPercentileItem[];
+  strengths: Array<{ metric: string; percentile: number; value: number; peer_median: number; evidence: string }>;
+  weaknesses: Array<{ metric: string; percentile: number; value: number; peer_median: number; evidence: string }>;
+}
+
+// --- Phase 6: Transfer & Financial Value ---
+export interface FinancialResponse {
+  player_id: number;
+  player_name: string;
+  position_evaluated: CanonicalPosition;
+  has_financial_data: boolean;
+  source: string | null;
+  summary: {
+    reference_transfer: {
+      from_club: string | null;
+      to_club: string | null;
+      date: string | null;
+      fee_eur: number | null;
+      fee_type: string | null;
+      fee_reliability: string;
+    } | null;
+    current_market_value_eur: number | null;
+    current_market_value_date: string | null;
+    peak_market_value_eur: number | null;
+    peak_market_value_date: string | null;
+    market_value_change_vs_fee_eur: number | null;
+    market_value_change_pct: number | null;
+    synced_appearances: number;
+    synced_minutes: number;
+    cost_per_appearance_eur: number | null;
+    cost_per_90_eur: number | null;
+    cost_per_goal_contribution_eur: number | null;
+  } | null;
+  evaluations: {
+    sporting_performance: string;
+    financial_performance: string;
+    transfer_value: string;
+  };
+  notes: string[];
+  transfers: Array<{
+    id: number;
+    from_club: string | null;
+    to_club: string | null;
+    transfer_date: string | null;
+    fee_eur: number | null;
+    fee_type: string | null;
+    fee_reliability: string;
+    source: string;
+  }>;
+  market_value_history: Array<{
+    date: string;
+    value_eur: number;
+    club: string | null;
+    source: string;
+  }>;
+}
+
+// --- Phase 7: Current Form, Career Peak & Timeline ---
+export interface WindowAggregate {
+  matches: number;
+  minutes: number;
+  date_from?: string | null;
+  date_to?: string | null;
+  index_avg: number | null;
+  goals?: number;
+  assists?: number;
+  xg?: number;
+  xa?: number;
+  goals_per_90?: number | null;
+  assists_per_90?: number | null;
+  xg_per_90?: number | null;
+  xa_per_90?: number | null;
+  progressive_passes_per_90?: number | null;
+  defensive_actions_per_90?: number | null;
+}
+
+export interface FormPeakResponse {
+  player_id: number;
+  player_name: string;
+  position_evaluated: CanonicalPosition;
+  position_label: string;
+  form: {
+    requested_window: number;
+    actual_window: number;
+    classification: string;
+    vs_season_pct: number | null;
+    vs_previous_window_pct: number | null;
+    recent: WindowAggregate;
+    previous_window: WindowAggregate | null;
+    season_average: WindowAggregate;
+    career_recorded_average: WindowAggregate;
+    venue_split: {
+      home_matches: number;
+      away_matches: number;
+      home_index: number | null;
+      away_index: number | null;
+    };
+    note: string;
+  };
+  rolling_series: Array<{
+    match_id: number;
+    date: string | null;
+    opponent: string | null;
+    venue: string | null;
+    minutes: number | null;
+    match_index: number;
+    rolling_5_index: number;
+    xg: number;
+    xa: number;
+    goals: number;
+  }>;
+  career_peak: {
+    best_season: Record<string, any> | null;
+    current_season: Record<string, any> | null;
+    best_calendar_year: (WindowAggregate & { year: number }) | null;
+    best_5_match_stretch: WindowAggregate | null;
+    best_10_match_stretch: WindowAggregate | null;
+    best_20_match_stretch: WindowAggregate | null;
+    peak_vs_current: Array<{
+      metric: string;
+      unit: string;
+      career_peak: number | null;
+      current_season: number | null;
+      difference: number | null;
+    }>;
+    trajectory: { stage: string; confidence: string; explanation: string };
+    coverage_note: string;
+  };
+  timeline: Array<{
+    type: "season" | "transfer" | "milestone";
+    date: string;
+    season_year: number;
+    title: string;
+    club: string | null;
+    position: string | null;
+    is_peak: boolean;
+    details: string;
+  }>;
+}
+
+// --- Phase 8: Player Comparison ---
+export interface ComparisonResponse {
+  evaluation_position: CanonicalPosition;
+  evaluation_position_label: string;
+  players: Array<{
+    player_id: number;
+    player_name: string;
+    team_name: string | null;
+    primary_position: string | null;
+    competition_name: string;
+    season_label: string;
+    season_year: number;
+    source: string;
+    matches: number | null;
+    minutes: number | null;
+    goals: number | null;
+    assists: number | null;
+    xg: number | null;
+    xa: number | null;
+    goals_per_90: number | null;
+    assists_per_90: number | null;
+    xg_per_90: number | null;
+    xa_per_90: number | null;
+    progressive_passes_per_90: number | null;
+    progressive_carries_per_90: number | null;
+    defensive_actions_per_90: number | null;
+    composite_percentile: number | null;
+    expectations_classification: string;
+    current_form: string;
+    market_value_eur: number | null;
+    latest_transfer_fee_eur: number | null;
+  }>;
+  radar_data: Array<Record<string, string | number>>;
+  limitations: string[];
+}
+
+// --- Phase 9: 7-Section Player Evaluation Report ---
+export interface PlayerReportResponse {
+  header: {
+    player: string;
+    position: string;
+    position_label: string;
+    club: string;
+    league: string;
+    season: string;
+    transfer_fee: string;
+    market_value: string;
+    source: string;
+  };
+  sections: {
+    overall_performance: {
+      observations: string;
+      interpretation: string;
+      highlights: string[];
+    };
+    strengths: string[];
+    weaknesses: string[];
+    performance_vs_expectations: {
+      classification: string;
+      composite_percentile: number | null;
+      sample_confidence: { tier: string; minutes: number; note: string };
+      evidence: string[];
+    };
+    financial_evaluation: {
+      observations: string;
+      verdicts: {
+        sporting_performance: string;
+        financial_performance: string;
+        transfer_value: string;
+      };
+      notes: string[];
+    };
+    form_and_peak: {
+      form_observations: string;
+      peak_observations: string;
+      trajectory: { stage: string; confidence: string; explanation: string };
+    };
+    final_conclusion: Array<{
+      q: string;
+      observation: string;
+      interpretation: string;
+    }>;
+  };
+  data_limitations: string[];
+  ai_executive_summary: string | null;
+  generator: string;
+  generated_at: string;
+  markdown: string;
+}

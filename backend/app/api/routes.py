@@ -5,6 +5,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 
+from app.ai.interpreter import generate_player_report
+from app.analytics.comparison import compare_players
+from app.analytics.expectations import evaluate_player_expectations
+from app.analytics.financial import evaluate_financial_performance
+from app.analytics.form_peak import compute_form_and_peak
 from app.analytics.kde import HeatmapMode, compute_shooting_heatmap
 from app.core.database import get_db
 from app.models.entities import (
@@ -995,10 +1000,10 @@ def get_data_quality_report(
         "failed_fetches": failed_count,
         "validation_failures": validation_failures,
         "provider_status": {
-            "understat": "integrated (currently under site maintenance; auto-resumes when online)",
             "statsbomb_open_data": "active (live verified full-pitch coordinates & all-position stats)",
-            "fotmob": "planned (Phase 4 - requires signed request session)",
-            "transfermarkt": "planned (Phase 6 - transfers & market values)",
+            "transfermarkt": "active (live transfer history & historical market-value curves)",
+            "understat": "integrated (currently under site maintenance; auto-resumes when online)",
+            "fotmob": "optional (requires signed browser session)",
         },
         "recent_logs": [
             {
@@ -1017,3 +1022,135 @@ def get_data_quality_report(
             for l in logs
         ],
     }
+
+
+# --- Phase 5: Performance vs Expectations & Positional Percentiles ---
+
+
+@router.get("/players/{player_id}/seasons/{season_year}/expectations")
+def get_player_expectations(
+    player_id: int,
+    season_year: int,
+    position_override: str | None = Query(None),
+    source: str | None = Query(None),
+    competition_code: str | None = Query(None),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        return evaluate_player_expectations(
+            db,
+            player_id=player_id,
+            season_year=season_year,
+            position_override=position_override,
+            source=source,
+            competition_code=competition_code,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+# --- Phase 6: Transfermarkt Sync & Financial Evaluation ---
+
+
+@router.post("/players/{player_id}/financial/sync")
+async def sync_player_financials(
+    player_id: int,
+    force: bool = Query(False),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    service = IngestionService(db)
+    try:
+        return await service.sync_transfermarkt_player(player_id, force=force)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ProviderError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@router.get("/players/{player_id}/financial")
+def get_player_financials(
+    player_id: int,
+    season_year: int | None = Query(None),
+    position_override: str | None = Query(None),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        return evaluate_financial_performance(
+            db,
+            player_id=player_id,
+            season_year=season_year,
+            position_override=position_override,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+# --- Phase 7: Current Form, Career Peak & Career Timeline ---
+
+
+@router.get("/players/{player_id}/form-peak")
+def get_player_form_and_peak(
+    player_id: int,
+    season_year: int | None = Query(None),
+    window: int = Query(5, ge=3, le=20),
+    position_override: str | None = Query(None),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        return compute_form_and_peak(
+            db,
+            player_id=player_id,
+            season_year=season_year,
+            window=window,
+            position_override=position_override,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+# --- Phase 8: Multi-Player Comparison Engine ---
+
+
+@router.get("/compare")
+def get_player_comparison(
+    player_ids: str = Query(..., description="Comma-separated player IDs (2 to 4 players), e.g. '29,17,25'"),
+    season_year: int | None = Query(None),
+    position_override: str | None = Query(None),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        parsed_ids = [int(x.strip()) for x in player_ids.split(",") if x.strip()]
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="player_ids must be comma-separated integers.") from exc
+    try:
+        return compare_players(
+            db,
+            player_ids=parsed_ids,
+            season_year=season_year,
+            position_override=position_override,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+# --- Phase 9: AI-Assisted 7-Section Player Evaluation Report ---
+
+
+@router.post("/players/{player_id}/seasons/{season_year}/report")
+async def create_player_report(
+    player_id: int,
+    season_year: int,
+    position_override: str | None = Query(None),
+    use_llm: bool = Query(True),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        return await generate_player_report(
+            db,
+            player_id=player_id,
+            season_year=season_year,
+            position_override=position_override,
+            use_llm=use_llm,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc

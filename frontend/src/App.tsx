@@ -2,15 +2,24 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Search, SlidersHorizontal } from "lucide-react";
 import { api } from "./api/client";
 import { CommandPalette } from "./components/CommandPalette";
+import { ComparePanel } from "./components/ComparePanel";
+import { ExpectationsPanel } from "./components/ExpectationsPanel";
+import { FinancialPanel } from "./components/FinancialPanel";
+import { FormPeakPanel } from "./components/FormPeakPanel";
 import { MatchLogTable } from "./components/MatchLogTable";
 import { PitchCanvas } from "./components/PitchCanvas";
 import { PositionMetricsGrid, ShotOutcomeBar } from "./components/PositionMetricsGrid";
+import { ReportPanel } from "./components/ReportPanel";
 import type {
   CanonicalPosition,
   DataQualityResponse,
+  ExpectationsResponse,
+  FinancialResponse,
+  FormPeakResponse,
   MatchLogItem,
   PlayerEventsResponse,
   PlayerProfileResponse,
+  PlayerReportResponse,
   PlayerSearchResult,
   PlayerSeasonDashboardResponse,
   ShootingHeatmapResponse,
@@ -18,7 +27,17 @@ import type {
 } from "./types/api";
 import { POSITION_LABELS } from "./types/api";
 
-type TabKey = "overview" | "shots" | "events" | "matches" | "quality";
+type TabKey =
+  | "overview"
+  | "shots"
+  | "events"
+  | "expectations"
+  | "financial"
+  | "form"
+  | "compare"
+  | "report"
+  | "matches"
+  | "quality";
 type PitchSubMode = "shotmap" | "frequency" | "goals" | "xg";
 type OverviewPitchMode = "shotmap" | "xg" | "events";
 
@@ -107,7 +126,7 @@ export default function App() {
   const [selectedSeason, setSelectedSeason] = useState<number | null>(null);
   const [positionOverride, setPositionOverride] = useState<string>("");
 
-  // Analytics Data
+  // Core Data
   const [dashboard, setDashboard] = useState<PlayerSeasonDashboardResponse | null>(null);
   const [shotmap, setShotmap] = useState<ShotmapResponse | null>(null);
   const [heatmap, setHeatmap] = useState<ShootingHeatmapResponse | null>(null);
@@ -115,6 +134,15 @@ export default function App() {
   const [eventsData, setEventsData] = useState<PlayerEventsResponse | null>(null);
   const [dataQuality, setDataQuality] = useState<DataQualityResponse | null>(null);
   const [healthCounts, setHealthCounts] = useState<Record<string, number> | null>(null);
+
+  // Phases 5–9 Analytical Data
+  const [expectations, setExpectations] = useState<ExpectationsResponse | null>(null);
+  const [financials, setFinancials] = useState<FinancialResponse | null>(null);
+  const [syncingTM, setSyncingTM] = useState(false);
+  const [formWindow, setFormWindow] = useState<number>(5);
+  const [formPeak, setFormPeak] = useState<FormPeakResponse | null>(null);
+  const [report, setReport] = useState<PlayerReportResponse | null>(null);
+  const [loadingReport, setLoadingReport] = useState(false);
 
   // Spatial Controls
   const [overviewPitchMode, setOverviewPitchMode] = useState<OverviewPitchMode>("shotmap");
@@ -129,7 +157,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Global Cmd+K / Ctrl+K shortcut for Command Palette
+  // Global Cmd+K / Ctrl+K shortcut
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -152,7 +180,6 @@ export default function App() {
       .searchPlayers("", undefined, 60)
       .then((res) => {
         const sorted = [...res].sort((a, b) => (b.latest_minutes ?? 0) - (a.latest_minutes ?? 0));
-        // Pick one high-minutes representative from distinct roles for 1-click multi-position switching
         const picked: PlayerSearchResult[] = [];
         const seenPos = new Set<string>();
         for (const p of sorted) {
@@ -164,7 +191,9 @@ export default function App() {
         }
         setFeaturedRoster(picked.length ? picked : sorted.slice(0, 6));
         if (selectedPlayerId === null && sorted.length > 0) {
+          const wirtz = sorted.find((p) => p.full_name.toLowerCase().includes("wirtz"));
           const initial =
+            wirtz ??
             sorted.find((p) => (p.latest_goals ?? 0) >= 10 && (p.latest_minutes ?? 0) >= 1500) ??
             sorted[0];
           setSelectedPlayerId(initial.id);
@@ -193,12 +222,16 @@ export default function App() {
     setError(null);
     setPositionOverride("");
     setSelectedMatchId(null);
+    setReport(null);
     api
       .getPlayerProfile(selectedPlayerId)
       .then((p) => {
         setProfile(p);
-        setSelectedSeason(p.available_seasons.length > 0 ? p.available_seasons[0].season_year : null);
-        // Default overview pitch to spatial events for GK/CB/CDM so defenders shine immediately
+        // Prefer highest-minutes season so full-season league data loads first
+        const bestSeason = [...p.available_seasons].sort(
+          (a, b) => (b.minutes ?? 0) - (a.minutes ?? 0)
+        )[0];
+        setSelectedSeason(bestSeason ? bestSeason.season_year : null);
         if (p.primary_position === "GK" || p.primary_position === "CB" || p.primary_position === "CDM") {
           setOverviewPitchMode("events");
         } else {
@@ -208,22 +241,53 @@ export default function App() {
       .catch((err) => setError(String(err)));
   }, [selectedPlayerId]);
 
-  // Load season dashboard & matches
+  // Load season dashboard, expectations, financials & matches
   useEffect(() => {
     if (selectedPlayerId === null || selectedSeason === null) return;
     setLoading(true);
     setError(null);
+    setReport(null);
     Promise.all([
       api.getSeasonDashboard(selectedPlayerId, selectedSeason, positionOverride || undefined),
       api.getMatches(selectedPlayerId, selectedSeason),
+      api.getExpectations(selectedPlayerId, selectedSeason, positionOverride || undefined),
+      api.getFinancials(selectedPlayerId, selectedSeason, positionOverride || undefined),
     ])
-      .then(([dash, matchLogs]) => {
+      .then(([dash, matchLogs, exp, fin]) => {
         setDashboard(dash);
         setMatches(matchLogs);
+        setExpectations(exp);
+        setFinancials(fin);
       })
       .catch((err) => setError(String(err)))
       .finally(() => setLoading(false));
   }, [selectedPlayerId, selectedSeason, positionOverride]);
+
+  // Load Form & Career Peak
+  useEffect(() => {
+    if (selectedPlayerId === null || selectedSeason === null) return;
+    api
+      .getFormPeak(selectedPlayerId, selectedSeason, formWindow, positionOverride || undefined)
+      .then(setFormPeak)
+      .catch(() => {});
+  }, [selectedPlayerId, selectedSeason, formWindow, positionOverride]);
+
+  // Auto-generate Report when opening Report tab
+  const loadReport = () => {
+    if (selectedPlayerId === null || selectedSeason === null) return;
+    setLoadingReport(true);
+    api
+      .generateReport(selectedPlayerId, selectedSeason, positionOverride || undefined)
+      .then(setReport)
+      .catch((err) => setError(String(err)))
+      .finally(() => setLoadingReport(false));
+  };
+
+  useEffect(() => {
+    if (activeTab === "report" && !report && selectedPlayerId !== null && selectedSeason !== null) {
+      loadReport();
+    }
+  }, [activeTab, report, selectedPlayerId, selectedSeason]);
 
   // Load shots & KDE heatmap
   useEffect(() => {
@@ -277,6 +341,27 @@ export default function App() {
       .catch(() => {});
   }, [selectedPlayerId, selectedSeason, activeTab, eventTypeFilter]);
 
+  const handleSyncTransfermarkt = async (force = false) => {
+    if (selectedPlayerId === null) return;
+    setSyncingTM(true);
+    setError(null);
+    try {
+      await api.syncFinancials(selectedPlayerId, force);
+      const updated = await api.getFinancials(
+        selectedPlayerId,
+        selectedSeason ?? undefined,
+        positionOverride || undefined
+      );
+      setFinancials(updated);
+      setReport(null); // Invalidate cached report so it includes fresh financial data
+      api.getDataQuality().then(setDataQuality).catch(() => {});
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setSyncingTM(false);
+    }
+  };
+
   const seasonOptions = useMemo(() => {
     if (!profile) return [];
     const seen = new Set<number>();
@@ -304,7 +389,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#09090b] text-[#f4f4f5]">
-      {/* Command Palette Modal (Cmd+K) */}
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
@@ -317,10 +401,9 @@ export default function App() {
         onSelectPlayer={(id) => setSelectedPlayerId(id)}
       />
 
-      {/* Quiet Chrome Top Command Bar (Linear / Vercel style) */}
+      {/* Quiet Chrome Top Command Bar */}
       <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#09090b]/85 backdrop-blur-md">
         <div className="mx-auto flex h-13 max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6">
-          {/* Minimal Editorial Wordmark */}
           <div className="flex items-center gap-3">
             <span className="font-display text-sm font-bold tracking-[0.14em] text-zinc-100">
               PITCHSCOPE
@@ -334,21 +417,21 @@ export default function App() {
             )}
           </div>
 
-          {/* Center Raycast/Linear Command Search Trigger */}
           <button
             onClick={() => setPaletteOpen(true)}
             className="flex w-full max-w-md items-center justify-between rounded-lg border border-white/[0.1] bg-[#111114] px-3 py-1.5 text-left text-xs text-zinc-400 transition-colors hover:border-white/20 hover:text-zinc-200"
           >
             <span className="flex items-center gap-2 truncate">
               <Search className="h-3.5 w-3.5 text-zinc-500" />
-              <span>Search 373 players across all 8 positions...</span>
+              <span>
+                Search {healthCounts?.players ?? 800} players across Bundesliga & Euro 2024...
+              </span>
             </span>
             <kbd className="hidden rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono-num text-[10px] text-zinc-500 sm:inline-block">
               ⌘K
             </kbd>
           </button>
 
-          {/* Compact Context Controls */}
           <div className="hidden items-center gap-2 md:flex">
             {seasonOptions.length > 0 && (
               <select
@@ -359,7 +442,7 @@ export default function App() {
               >
                 {seasonOptions.map((s) => (
                   <option key={s.season_year} value={s.season_year}>
-                    {s.season_label}
+                    {s.season_label} ({s.competition_name})
                   </option>
                 ))}
               </select>
@@ -373,7 +456,7 @@ export default function App() {
                 className="bg-transparent font-mono-num text-[11px] text-zinc-200 outline-none"
               >
                 <option value="" className="bg-[#111114]">
-                  Role: {profile?.primary_position ?? "Auto"}
+                  Role: {dashboard?.position_evaluated ?? profile?.primary_position ?? "Auto"}
                 </option>
                 {ALL_POSITIONS.map((p) => (
                   <option key={p} value={p} className="bg-[#111114]">
@@ -386,10 +469,10 @@ export default function App() {
         </div>
       </header>
 
-      {/* Quick Cross-Position Roster Rail (1-Click switching across GK, CB, FB, CDM, CM, CAM, W, ST) */}
+      {/* Cross-Position Quick Switch Rail */}
       {featuredRoster.length > 0 && (
         <div className="border-b border-white/[0.06] bg-[#0c0c0f]">
-          <div className="mx-auto flex max-w-[1400px] items-center gap-1.5 overflow-x-auto px-4 py-2 sm:px-6">
+          <div className="mx-auto flex max-w-[1400px] items-center gap-1.5 overflow-x-auto px-4 py-2 [scrollbar-width:none] sm:px-6 [&::-webkit-scrollbar]:hidden">
             <span className="mr-1 shrink-0 font-mono-num text-[10px] uppercase tracking-wider text-zinc-600">
               Quick Switch
             </span>
@@ -435,11 +518,10 @@ export default function App() {
           </div>
         )}
 
-        {/* Editorial Player Masthead (No box card — full-bleed hairline structure) */}
+        {/* Editorial Player Masthead */}
         {profile && dashboard && (
           <section className="mb-6 border-b border-white/[0.08]">
             <div className="flex flex-col justify-between gap-6 pb-6 lg:flex-row lg:items-end">
-              {/* Left Identity Block */}
               <div className="flex items-start gap-4">
                 <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-white/[0.12] bg-[#141418] font-display text-lg font-bold tracking-tight text-zinc-100">
                   {getInitials(profile.full_name)}
@@ -449,9 +531,17 @@ export default function App() {
                     <span className="font-mono-num text-[11px] font-semibold uppercase tracking-widest text-[#c6f432]">
                       {dashboard.position_evaluated} · {dashboard.position_label}
                     </span>
-                    {profile.secondary_positions.length > 0 && (
-                      <span className="font-mono-num text-[11px] text-zinc-500">
-                        / {profile.secondary_positions.join(" · ")}
+                    {expectations && (
+                      <span className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono-num text-[10px] text-zinc-300">
+                        {expectations.classification}
+                        {expectations.composite_percentile !== null
+                          ? ` · ${expectations.composite_percentile.toFixed(0)}th pct`
+                          : ""}
+                      </span>
+                    )}
+                    {formPeak && (
+                      <span className="font-mono-num text-[10px] text-zinc-500">
+                        Form: {formPeak.form.classification}
                       </span>
                     )}
                   </div>
@@ -475,7 +565,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Right 4-Figure Broadcast Headline Strip (Separated by vertical hairlines, NOT cards) */}
               <div className="grid grid-cols-2 divide-x divide-white/[0.08] border-y border-white/[0.08] py-3 sm:grid-cols-4 lg:border-y-0 lg:py-0">
                 {headlineMetrics.map((m, idx) => (
                   <div key={m.label} className={`${idx === 0 ? "pr-5 lg:px-6" : "px-5 lg:px-6"}`}>
@@ -498,14 +587,19 @@ export default function App() {
               </div>
             </div>
 
-            {/* Linear / Vercel Underline Tab Bar */}
-            <nav className="flex items-center gap-6 overflow-x-auto text-xs">
+            {/* Complete 10-View Editorial Underline Tab Bar */}
+            <nav className="flex items-center gap-5 overflow-x-auto text-xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {[
                 { key: "overview" as TabKey, label: "Overview" },
                 { key: "shots" as TabKey, label: "Shotmap & Heatmaps" },
                 { key: "events" as TabKey, label: "Spatial Events" },
+                { key: "expectations" as TabKey, label: "Expectations" },
+                { key: "financial" as TabKey, label: "Financial Value" },
+                { key: "form" as TabKey, label: "Form & Peak" },
+                { key: "compare" as TabKey, label: "Compare" },
+                { key: "report" as TabKey, label: "Report" },
                 { key: "matches" as TabKey, label: "Match Log" },
-                { key: "quality" as TabKey, label: "Data Provenance" },
+                { key: "quality" as TabKey, label: "Provenance" },
               ].map((tab) => {
                 const active = activeTab === tab.key;
                 return (
@@ -523,9 +617,6 @@ export default function App() {
                   </button>
                 );
               })}
-              <span className="ml-auto hidden pb-3 pt-1 font-mono-num text-[10px] uppercase tracking-wider text-zinc-600 lg:inline">
-                Source: {dashboard.provenance.source}
-              </span>
             </nav>
           </section>
         )}
@@ -536,10 +627,9 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 1: ASYMMETRIC EDITORIAL OVERVIEW */}
+        {/* TAB 1: OVERVIEW */}
         {activeTab === "overview" && dashboard && (
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-            {/* Left 7 Columns: Live Spatial Spotlight + Shot Breakdown */}
             <div className="space-y-4 xl:col-span-7">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex rounded-lg border border-white/[0.08] bg-[#111114] p-0.5 text-xs">
@@ -582,12 +672,10 @@ export default function App() {
                 heatmap={heatmap}
                 events={eventsData?.events ?? []}
                 zoomHalf={overviewPitchMode !== "events"}
-                compact={false}
               />
 
               {shotmap && shotmap.shots.length > 0 && <ShotOutcomeBar shots={shotmap.shots} />}
 
-              {/* Compact Attacking Efficiency Strip */}
               <div className="grid grid-cols-2 divide-x divide-white/[0.07] rounded-lg border border-white/[0.08] bg-[#111114] py-3 sm:grid-cols-4">
                 {[
                   { label: "Shots", val: dashboard.season_totals.shots ?? "N/A" },
@@ -623,9 +711,7 @@ export default function App() {
               </div>
             </div>
 
-            {/* Right 5 Columns: Positional Rank Spotlight + Hairline Telemetry Ledger */}
             <div className="space-y-4 xl:col-span-5">
-              {/* Positional League Rank Spotlight */}
               <div className="rounded-lg border border-white/[0.08] bg-[#111114] p-5">
                 <div className="flex items-start justify-between gap-4">
                   <div>
@@ -641,11 +727,6 @@ export default function App() {
                       {dashboard.league_ranking.total_ranked_players > 0 && (
                         <span className="font-mono-num text-xs text-zinc-500">
                           / {dashboard.league_ranking.total_ranked_players} ranked
-                        </span>
-                      )}
-                      {dashboard.league_ranking.tied && (
-                        <span className="rounded border border-white/15 px-1.5 py-0.5 font-mono-num text-[10px] text-zinc-300">
-                          TIED
                         </span>
                       )}
                     </div>
@@ -677,20 +758,30 @@ export default function App() {
                   </div>
                 )}
 
-                {dashboard.league_ranking.note && (
-                  <p className="mt-3 text-[11px] leading-relaxed text-zinc-500">
-                    {dashboard.league_ranking.note}
-                  </p>
-                )}
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/[0.07] pt-3">
+                  <button
+                    onClick={() => setActiveTab("expectations")}
+                    className="inline-flex items-center gap-1 rounded border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] text-zinc-300 hover:border-white/25 hover:text-white"
+                  >
+                    Expectations & Radar
+                    <ArrowUpRight className="h-3 w-3" />
+                  </button>
+                  <button
+                    onClick={() => setActiveTab("report")}
+                    className="inline-flex items-center gap-1 rounded border border-[#c6f432]/30 bg-[#c6f432]/10 px-2.5 py-1 text-[11px] font-medium text-[#c6f432] hover:bg-[#c6f432]/15"
+                  >
+                    Generate 7-Section Report
+                    <ArrowUpRight className="h-3 w-3" />
+                  </button>
+                </div>
               </div>
 
-              {/* Position-Specific Telemetry Table */}
               <PositionMetricsGrid dashboard={dashboard} />
             </div>
           </div>
         )}
 
-        {/* TAB 2: FULL SHOTMAP & 3-MODE HEATMAPS WORKSPACE */}
+        {/* TAB 2: SHOTMAP & HEATMAPS */}
         {activeTab === "shots" && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-[#111114] p-3">
@@ -762,7 +853,7 @@ export default function App() {
                   onClick={() => setZoomHalf(!zoomHalf)}
                   className="rounded-md border border-white/[0.1] bg-[#09090b] px-2.5 py-1.5 font-mono-num text-[11px] text-zinc-300 hover:border-white/25"
                 >
-                  {zoomHalf ? "Half Pitch" : "Full Pitch"}
+                  {zoomHalf ? "Attacking 2/3" : "Full Pitch"}
                 </button>
               </div>
             </div>
@@ -805,7 +896,7 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 3: SPATIAL EVENTS MAP */}
+        {/* TAB 3: SPATIAL EVENTS */}
         {activeTab === "events" && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-[#111114] p-3">
@@ -832,7 +923,47 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 4: MATCH LOG */}
+        {/* TAB 4: EXPECTATIONS & PERCENTILES (PHASE 5) */}
+        {activeTab === "expectations" && expectations && (
+          <ExpectationsPanel data={expectations} />
+        )}
+
+        {/* TAB 5: FINANCIAL VALUE (PHASE 6) */}
+        {activeTab === "financial" && (
+          <FinancialPanel
+            data={financials}
+            syncing={syncingTM}
+            onSyncTransfermarkt={handleSyncTransfermarkt}
+          />
+        )}
+
+        {/* TAB 6: FORM & CAREER PEAK (PHASE 7) */}
+        {activeTab === "form" && (
+          <FormPeakPanel
+            data={formPeak}
+            windowSize={formWindow}
+            onWindowChange={setFormWindow}
+            onSelectSeason={(yr) => {
+              setSelectedSeason(yr);
+              setActiveTab("overview");
+            }}
+          />
+        )}
+
+        {/* TAB 7: PLAYER COMPARISON (PHASE 8) */}
+        {activeTab === "compare" && selectedPlayerId !== null && (
+          <ComparePanel
+            primaryPlayerId={selectedPlayerId}
+            primaryPosition={dashboard?.position_evaluated ?? profile?.primary_position ?? null}
+          />
+        )}
+
+        {/* TAB 8: 7-SECTION AI EVALUATION REPORT (PHASE 9) */}
+        {activeTab === "report" && (
+          <ReportPanel report={report} loading={loadingReport} onRegenerate={loadReport} />
+        )}
+
+        {/* TAB 9: MATCH LOG */}
         {activeTab === "matches" && (
           <MatchLogTable
             matches={matches}
@@ -844,7 +975,7 @@ export default function App() {
           />
         )}
 
-        {/* TAB 5: DATA PROVENANCE & QUALITY */}
+        {/* TAB 10: DATA PROVENANCE */}
         {activeTab === "quality" && dataQuality && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -880,7 +1011,7 @@ export default function App() {
                     </div>
                   </div>
                   <div className="px-4">
-                    <div className="text-[11px] text-zinc-500">Validation Errors</div>
+                    <div className="text-[11px] text-zinc-500">Validation Flags</div>
                     <div className="font-display font-mono-num mt-1 text-3xl font-bold text-[#c6f432]">
                       {dataQuality.validation_failures}
                     </div>
@@ -928,7 +1059,7 @@ export default function App() {
                           {log.validation_passed === true
                             ? "PASS"
                             : log.validation_passed === false
-                              ? "FAIL"
+                              ? "REVIEW"
                               : "—"}
                         </td>
                         <td className="font-mono-num px-4 py-2.5 text-zinc-500">

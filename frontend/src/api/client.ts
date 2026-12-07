@@ -1,15 +1,24 @@
 import type {
+  ComparisonResponse,
   DataQualityResponse,
+  ExpectationsResponse,
+  FinancialResponse,
+  FormPeakResponse,
   MatchLogItem,
   PlayerEventsResponse,
   PlayerProfileResponse,
+  PlayerReportResponse,
   PlayerSearchResult,
   PlayerSeasonDashboardResponse,
   ShootingHeatmapResponse,
   ShotmapResponse,
 } from "../types/api";
 
-async function fetchJson<T>(path: string, params?: Record<string, string | number | undefined | null>): Promise<T> {
+async function fetchJson<T>(
+  path: string,
+  params?: Record<string, string | number | boolean | undefined | null>,
+  method: "GET" | "POST" = "GET"
+): Promise<T> {
   const url = new URL(path, window.location.origin);
   if (params) {
     for (const [k, v] of Object.entries(params)) {
@@ -18,7 +27,7 @@ async function fetchJson<T>(path: string, params?: Record<string, string | numbe
       }
     }
   }
-  const resp = await fetch(url.toString());
+  const resp = await fetch(url.toString(), { method });
   if (!resp.ok) {
     const detail = await resp.text();
     throw new Error(`API ${resp.status}: ${detail}`);
@@ -73,4 +82,42 @@ export const api = {
     }),
 
   getDataQuality: () => fetchJson<DataQualityResponse>("/api/data-quality"),
+
+  getExpectations: (playerId: number, seasonYear: number, positionOverride?: string) =>
+    fetchJson<ExpectationsResponse>(`/api/players/${playerId}/seasons/${seasonYear}/expectations`, {
+      position_override: positionOverride,
+    }),
+
+  syncFinancials: (playerId: number, force = false) =>
+    fetchJson<Record<string, unknown>>(
+      `/api/players/${playerId}/financial/sync`,
+      { force },
+      "POST"
+    ),
+
+  getFinancials: (playerId: number, seasonYear?: number, positionOverride?: string) =>
+    fetchJson<FinancialResponse>(`/api/players/${playerId}/financial`, {
+      season_year: seasonYear,
+      position_override: positionOverride,
+    }),
+
+  getFormPeak: (playerId: number, seasonYear?: number, window = 5, positionOverride?: string) =>
+    fetchJson<FormPeakResponse>(`/api/players/${playerId}/form-peak`, {
+      season_year: seasonYear,
+      window,
+      position_override: positionOverride,
+    }),
+
+  comparePlayers: (playerIds: number[], positionOverride?: string) =>
+    fetchJson<ComparisonResponse>("/api/compare", {
+      player_ids: playerIds.join(","),
+      position_override: positionOverride,
+    }),
+
+  generateReport: (playerId: number, seasonYear: number, positionOverride?: string) =>
+    fetchJson<PlayerReportResponse>(
+      `/api/players/${playerId}/seasons/${seasonYear}/report`,
+      { position_override: positionOverride },
+      "POST"
+    ),
 };

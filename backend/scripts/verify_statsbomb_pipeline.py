@@ -93,7 +93,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Verify live StatsBomb Open Data pipeline.")
     parser.add_argument("--comp", type=int, default=9)
     parser.add_argument("--season", type=int, default=281)
-    parser.add_argument("--team", default="Bayer Leverkusen")
+    parser.add_argument("--team", default=None)
     parser.add_argument("--max-matches", type=int, default=10)
     parser.add_argument("--player", default="Florian Wirtz")
     parser.add_argument("--force", action="store_true")
