@@ -783,20 +783,20 @@ export default function App() {
       )}
 
       {/* Quiet Chrome Top Command Bar (responsive down to < 900px) */}
-      <header className="sticky top-0 z-30 border-b border-[var(--theme-border)] bg-[var(--theme-canvas)]/90 backdrop-blur-md transition-colors duration-300">
+      <header className="theme-header sticky top-0 z-30 border-b border-[var(--theme-border)] bg-[var(--theme-canvas)]/90 backdrop-blur-md transition-colors duration-300">
         <div className="mx-auto flex h-13 max-w-[1400px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <div className="flex items-center gap-2">
               <span
                 className="h-2 w-2 rounded-full transition-colors duration-300"
-                style={{ backgroundColor: activeTheme.accent }}
+                style={{ backgroundColor: activeTheme.pitchAccent ?? activeTheme.accent }}
               />
               <span className="font-display text-xs font-bold tracking-[0.14em] text-zinc-100 sm:text-sm">
                 PITCHSCOPE
               </span>
             </div>
             <span className="hidden h-3.5 w-px bg-white/15 md:inline-block" />
-            <div className="inline-flex rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] p-0.5 text-[11px]">
+            <div className="theme-header-pill-group inline-flex rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] p-0.5 text-[11px]">
               {(
                 [
                   ["player", "Player"],
@@ -822,7 +822,7 @@ export default function App() {
 
           <button
             onClick={() => setPaletteOpen(true)}
-            className="flex min-w-0 flex-1 max-w-sm items-center justify-between rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] px-2.5 py-1.5 text-left text-xs text-zinc-400 transition-colors hover:border-white/25 hover:text-zinc-200 sm:px-3"
+            className="theme-header-control flex min-w-0 flex-1 max-w-sm items-center justify-between rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] px-2.5 py-1.5 text-left text-xs text-zinc-400 transition-colors hover:border-white/25 hover:text-zinc-200 sm:px-3"
           >
             <span className="flex min-w-0 items-center gap-2 truncate">
               <Search className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
@@ -847,7 +847,7 @@ export default function App() {
                       setSelectedCompCode(comp || "");
                     }}
                     aria-label="Season selector"
-                    className="max-w-[175px] truncate rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] px-2.5 py-1 font-mono-num text-[11px] text-zinc-200 outline-none focus:border-white/30"
+                    className="theme-header-control max-w-[175px] truncate rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] px-2.5 py-1 font-mono-num text-[11px] text-zinc-200 outline-none focus:border-white/30"
                   >
                     {seasonOptions.map((s) => (
                       <option
@@ -860,7 +860,7 @@ export default function App() {
                     ))}
                   </select>
                 )}
-                <div className="flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] px-2 py-1">
+                <div className="theme-header-control flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] px-2 py-1">
                   <SlidersHorizontal className="h-3 w-3 shrink-0 text-zinc-500" />
                   <select
                     value={positionOverride}
@@ -884,14 +884,20 @@ export default function App() {
             <button
               onClick={() => setWatchlistOpen(true)}
               aria-label="Open scouting watchlist"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-white/25 hover:text-white"
+              className="theme-header-control inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-white/25 hover:text-white"
             >
-              <Bookmark className="h-3.5 w-3.5" style={{ color: activeTheme.accent }} />
+              <Bookmark
+                className="h-3.5 w-3.5"
+                style={{ color: activeTheme.pitchAccent ?? activeTheme.accent }}
+              />
               <span className="hidden lg:inline">Watchlist</span>
               {watchlist.length > 0 && (
                 <span
                   className="rounded px-1.5 py-0.2 font-mono-num text-[10px] font-bold"
-                  style={{ backgroundColor: activeTheme.accent, color: activeTheme.accentInk }}
+                  style={{
+                    backgroundColor: activeTheme.pitchAccent ?? activeTheme.accent,
+                    color: activeTheme.mode === "light" ? "#37003c" : activeTheme.accentInk,
+                  }}
                 >
                   {watchlist.length}
                 </span>
@@ -903,7 +909,7 @@ export default function App() {
 
       {/* Broadcast Competition & Tournament Theme Switcher Bar */}
       {competitions.length > 0 && (
-        <div className="border-b border-[var(--theme-border)] bg-[var(--theme-surface)]/75 transition-colors duration-300">
+        <div className="theme-subbar border-b border-[var(--theme-border)] bg-[var(--theme-surface)]/90 transition-colors duration-300">
           <div className="mx-auto flex max-w-[1400px] items-center gap-1.5 overflow-x-auto px-4 py-2 [scrollbar-width:none] sm:px-6 [&::-webkit-scrollbar]:hidden">
             <span className="mr-1 shrink-0 font-mono-num text-[10px] uppercase tracking-widest text-zinc-500">
               Competitions
@@ -966,7 +972,7 @@ export default function App() {
 
       {/* Cross-Position Quick Switch Rail (Player Workspace) */}
       {workspace === "player" && featuredRoster.length > 0 && (
-        <div className="border-b border-[var(--theme-border)] bg-black/20">
+        <div className="theme-subbar border-b border-[var(--theme-border)] bg-black/20">
           <div className="mx-auto flex max-w-[1400px] items-center gap-1.5 overflow-x-auto px-4 py-1.5 [scrollbar-width:none] sm:px-6 [&::-webkit-scrollbar]:hidden">
             <span className="mr-1 shrink-0 font-mono-num text-[10px] uppercase tracking-wider text-zinc-600">
               {leagueFilter ? `${activeTheme.shortLabel} Stars` : "Quick Switch"}

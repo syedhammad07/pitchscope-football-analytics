@@ -70,6 +70,12 @@ export function ScoutingCardModal({
     const H = 675;
     canvas.width = W;
     canvas.height = H;
+    const isLight = theme.mode === "light";
+    const inkPrimary = isLight ? "#240029" : "#fafafa";
+    const inkSecondary = isLight ? "#5e4366" : "#a1a1aa";
+    const inkMuted = isLight ? "#7a6382" : "#71717a";
+    const cardStroke = isLight ? "rgba(55,0,60,0.14)" : "rgba(255,255,255,0.09)";
+    const pitchDotAccent = theme.pitchAccent ?? theme.accent;
 
     // 1. Background canvas + subtle top ambient glow
     ctx.fillStyle = theme.canvas;
@@ -93,7 +99,7 @@ export function ScoutingCardModal({
 
     // Brand + Competition pill
     ctx.font = "700 13px 'IBM Plex Mono', monospace";
-    ctx.fillStyle = "#a1a1aa";
+    ctx.fillStyle = inkSecondary;
     ctx.fillText("PITCHSCOPE · BROADCAST SCOUTING DOSSIER", 48, 70);
 
     // Competition badge top right
@@ -108,11 +114,11 @@ export function ScoutingCardModal({
 
     // Player name & metadata
     ctx.font = "700 46px 'Space Grotesk', system-ui, sans-serif";
-    ctx.fillStyle = "#fafafa";
+    ctx.fillStyle = inkPrimary;
     ctx.fillText(profile.full_name, 48, 126);
 
     ctx.font = "500 17px 'DM Sans', system-ui, sans-serif";
-    ctx.fillStyle = "#a1a1aa";
+    ctx.fillStyle = inkSecondary;
     const subtitle = `${dashboard.team_name ?? profile.current_team ?? "Club"}  ·  ${
       dashboard.position_evaluated ?? profile.primary_position ?? "Role"
     } (${dashboard.position_label ?? ""})  ·  ${dashboard.season_totals.matches_played ?? 0} apps · ${
@@ -188,16 +194,16 @@ export function ScoutingCardModal({
       drawRoundedRect(ctx, x, kpiY, kpiW, 86, 10);
       ctx.fillStyle = theme.surface;
       ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.09)";
+      ctx.strokeStyle = cardStroke;
       ctx.lineWidth = 1;
       ctx.stroke();
 
       ctx.font = "600 11px 'IBM Plex Mono', monospace";
-      ctx.fillStyle = "#71717a";
+      ctx.fillStyle = inkMuted;
       ctx.fillText(k.label, x + 18, kpiY + 28);
 
       ctx.font = "700 34px 'Space Grotesk', system-ui, sans-serif";
-      ctx.fillStyle = idx === 0 ? theme.accent : "#fafafa";
+      ctx.fillStyle = idx === 0 ? theme.accent : inkPrimary;
       ctx.fillText(k.val, x + 18, kpiY + 68);
     });
 
@@ -209,11 +215,11 @@ export function ScoutingCardModal({
     drawRoundedRect(ctx, leftX, panelY, leftW, panelH, 10);
     ctx.fillStyle = theme.surface;
     ctx.fill();
-    ctx.strokeStyle = "rgba(255,255,255,0.09)";
+    ctx.strokeStyle = cardStroke;
     ctx.stroke();
 
     ctx.font = "600 11px 'IBM Plex Mono', monospace";
-    ctx.fillStyle = "#a1a1aa";
+    ctx.fillStyle = inkSecondary;
     ctx.fillText(
       `POSITIONAL PEER PERCENTILES (${expectations?.cohort.peer_count ?? 0} ${
         dashboard.position_evaluated ?? ""
@@ -226,13 +232,13 @@ export function ScoutingCardModal({
     bars.forEach((m, i) => {
       const rowY = panelY + 54 + i * 33;
       ctx.font = "500 13px 'DM Sans', system-ui, sans-serif";
-      ctx.fillStyle = "#e4e4e7";
+      ctx.fillStyle = inkPrimary;
       ctx.fillText(m.label.slice(0, 26), leftX + 20, rowY + 12);
 
       const barX = leftX + 225;
       const barW = 250;
       drawRoundedRect(ctx, barX, rowY + 2, barW, 11, 5);
-      ctx.fillStyle = "rgba(255,255,255,0.07)";
+      ctx.fillStyle = isLight ? "rgba(55,0,60,0.09)" : "rgba(255,255,255,0.07)";
       ctx.fill();
 
       const fillW = Math.max(8, (m.percentile / 100) * barW);
@@ -241,10 +247,10 @@ export function ScoutingCardModal({
       ctx.fill();
 
       ctx.font = "600 12px 'IBM Plex Mono', monospace";
-      ctx.fillStyle = "#fafafa";
+      ctx.fillStyle = inkPrimary;
       ctx.fillText(ordinal(m.percentile), barX + barW + 14, rowY + 12);
 
-      ctx.fillStyle = "#71717a";
+      ctx.fillStyle = inkMuted;
       ctx.fillText(m.value.toFixed(2), barX + barW + 58, rowY + 12);
     });
 
@@ -254,11 +260,11 @@ export function ScoutingCardModal({
     drawRoundedRect(ctx, rightX, panelY, rightW, panelH, 10);
     ctx.fillStyle = theme.surface;
     ctx.fill();
-    ctx.strokeStyle = "rgba(255,255,255,0.09)";
+    ctx.strokeStyle = cardStroke;
     ctx.stroke();
 
     ctx.font = "600 11px 'IBM Plex Mono', monospace";
-    ctx.fillStyle = "#a1a1aa";
+    ctx.fillStyle = inkSecondary;
     ctx.fillText(`VERIFIED SHOTMAP (${shots.length} SHOTS · EXACT COORDINATES)`, rightX + 20, panelY + 28);
 
     // Draw attacking half pitch inside [rightX+20, panelY+42, 452, 204]
@@ -301,13 +307,13 @@ export function ScoutingCardModal({
       ctx.beginPath();
       ctx.arc(sx, sy, r, 0, Math.PI * 2);
       if (s.outcome === "Goal") {
-        ctx.fillStyle = theme.accent;
+        ctx.fillStyle = pitchDotAccent;
         ctx.fill();
         ctx.strokeStyle = "#ffffff";
         ctx.lineWidth = 1.5;
         ctx.stroke();
       } else {
-        ctx.fillStyle = s.outcome === "Saved" ? theme.secondary : "rgba(255,255,255,0.25)";
+        ctx.fillStyle = s.outcome === "Saved" ? theme.secondary : "rgba(255,255,255,0.28)";
         ctx.globalAlpha = 0.72;
         ctx.fill();
         ctx.globalAlpha = 1;
@@ -316,7 +322,7 @@ export function ScoutingCardModal({
 
     // Footer provenance line
     ctx.font = "500 11px 'IBM Plex Mono', monospace";
-    ctx.fillStyle = "#71717a";
+    ctx.fillStyle = inkMuted;
     ctx.fillText(
       `SOURCE: ${dashboard.provenance.source.toUpperCase()}  ·  COMPETITION: ${dashboard.competition_name}  ·  ZERO SIMULATED METRICS`,
       48,

@@ -3,6 +3,7 @@ export interface CompetitionTheme {
   label: string;
   shortLabel: string;
   category: "league" | "tournament" | "default";
+  mode: "dark" | "light";
   canvas: string;
   surface: string;
   surface2: string;
@@ -15,6 +16,8 @@ export interface CompetitionTheme {
   ambientGlow: string;
   pitchBase: string;
   pitchStripe: string;
+  pitchAccent?: string;
+  headerBg?: string;
   heatmapStops: [string, string, string, string];
 }
 
@@ -24,6 +27,7 @@ export const COMPETITION_THEMES: Record<string, CompetitionTheme> = {
     label: "PitchScope",
     shortLabel: "ALL",
     category: "default",
+    mode: "dark",
     canvas: "#09090b",
     surface: "#111114",
     surface2: "#18181c",
@@ -45,25 +49,29 @@ export const COMPETITION_THEMES: Record<string, CompetitionTheme> = {
     label: "Premier League",
     shortLabel: "EPL",
     category: "league",
-    canvas: "#0c0713",
-    surface: "#150e22",
-    surface2: "#1e1430",
-    border: "rgba(196, 155, 255, 0.13)",
-    accent: "#00ff85",
-    accentInk: "#0c0713",
-    accentSoft: "rgba(0, 255, 133, 0.14)",
-    accentBorder: "rgba(0, 255, 133, 0.4)",
-    secondary: "#c084fc",
-    ambientGlow: "rgba(147, 51, 234, 0.18)",
-    pitchBase: "#120c1c",
-    pitchStripe: "rgba(192, 132, 252, 0.03)",
-    heatmapStops: ["rgba(88,28,135,0.55)", "#a855f7", "#04f5ff", "#00ff85"],
+    mode: "light",
+    canvas: "#f5f3f7",
+    surface: "#ffffff",
+    surface2: "#f0eaf4",
+    border: "rgba(55, 0, 60, 0.14)",
+    accent: "#37003c",
+    accentInk: "#ffffff",
+    accentSoft: "rgba(55, 0, 60, 0.09)",
+    accentBorder: "rgba(55, 0, 60, 0.32)",
+    secondary: "#ff2882",
+    ambientGlow: "rgba(55, 0, 60, 0.08)",
+    pitchBase: "#28002c",
+    pitchStripe: "rgba(255, 255, 255, 0.032)",
+    pitchAccent: "#00ff85",
+    headerBg: "#37003c",
+    heatmapStops: ["rgba(88,28,135,0.55)", "#ff2882", "#04f5ff", "#00ff85"],
   },
   SB_11: {
     id: "SB_11",
     label: "La Liga",
     shortLabel: "LALIGA",
     category: "league",
+    mode: "dark",
     canvas: "#120808",
     surface: "#1c1010",
     surface2: "#261616",
@@ -83,6 +91,7 @@ export const COMPETITION_THEMES: Record<string, CompetitionTheme> = {
     label: "1. Bundesliga",
     shortLabel: "BUNDESLIGA",
     category: "league",
+    mode: "dark",
     canvas: "#0f090a",
     surface: "#191012",
     surface2: "#231719",
@@ -102,6 +111,7 @@ export const COMPETITION_THEMES: Record<string, CompetitionTheme> = {
     label: "Serie A",
     shortLabel: "SERIE A",
     category: "league",
+    mode: "dark",
     canvas: "#070c15",
     surface: "#0e1726",
     surface2: "#142238",
@@ -121,6 +131,7 @@ export const COMPETITION_THEMES: Record<string, CompetitionTheme> = {
     label: "Ligue 1",
     shortLabel: "LIGUE 1",
     category: "league",
+    mode: "dark",
     canvas: "#070c18",
     surface: "#0f182e",
     surface2: "#162342",
@@ -142,6 +153,7 @@ export const COMPETITION_THEMES: Record<string, CompetitionTheme> = {
     label: "UEFA Euro 2024",
     shortLabel: "EURO 2024",
     category: "tournament",
+    mode: "dark",
     canvas: "#080d1c",
     surface: "#101a35",
     surface2: "#17254a",
@@ -161,6 +173,7 @@ export const COMPETITION_THEMES: Record<string, CompetitionTheme> = {
     label: "FIFA World Cup 2022",
     shortLabel: "WORLD CUP",
     category: "tournament",
+    mode: "dark",
     canvas: "#14070d",
     surface: "#220d17",
     surface2: "#2e1220",
@@ -180,6 +193,7 @@ export const COMPETITION_THEMES: Record<string, CompetitionTheme> = {
     label: "Copa América 2024",
     shortLabel: "COPA AMÉRICA",
     category: "tournament",
+    mode: "dark",
     canvas: "#080d1b",
     surface: "#111a33",
     surface2: "#192647",
@@ -199,6 +213,7 @@ export const COMPETITION_THEMES: Record<string, CompetitionTheme> = {
     label: "UEFA Champions League",
     shortLabel: "UCL",
     category: "tournament",
+    mode: "dark",
     canvas: "#070a19",
     surface: "#0f1530",
     surface2: "#161f45",
@@ -254,6 +269,8 @@ export function resolveCompetitionTheme(
 
 export function applyCompetitionThemeToRoot(theme: CompetitionTheme): void {
   const root = document.documentElement;
+  root.dataset.themeMode = theme.mode;
+  root.dataset.themeId = theme.id;
   root.style.setProperty("--theme-canvas", theme.canvas);
   root.style.setProperty("--theme-surface", theme.surface);
   root.style.setProperty("--theme-surface-2", theme.surface2);
@@ -266,6 +283,8 @@ export function applyCompetitionThemeToRoot(theme: CompetitionTheme): void {
   root.style.setProperty("--theme-ambient", theme.ambientGlow);
   root.style.setProperty("--theme-pitch-base", theme.pitchBase);
   root.style.setProperty("--theme-pitch-stripe", theme.pitchStripe);
+  root.style.setProperty("--theme-pitch-accent", theme.pitchAccent ?? theme.accent);
+  root.style.setProperty("--theme-header-bg", theme.headerBg ?? theme.canvas);
 }
 
 export const COMPETITION_ORDER = [

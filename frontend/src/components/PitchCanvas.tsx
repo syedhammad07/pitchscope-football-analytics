@@ -65,6 +65,7 @@ export function PitchCanvas({
 }: PitchCanvasProps) {
   const [hoveredShot, setHoveredShot] = useState<ShotItem | null>(null);
   const [hoveredEvent, setHoveredEvent] = useState<PitchEventItem | null>(null);
+  const pitchAccent = theme.pitchAccent ?? theme.accent;
 
   const viewBox = useMemo(() => {
     if (zoomHalf && mode !== "events") {
@@ -108,8 +109,8 @@ export function PitchCanvas({
 
       {/* Pitch SVG Stage */}
       <div
-        className="relative flex justify-center px-3 py-4 sm:px-5"
-        style={{ backgroundColor: theme.canvas }}
+        className="theme-pitch-stage relative flex justify-center px-3 py-4 sm:px-5"
+        style={{ backgroundColor: theme.mode === "light" ? "#1d0020" : theme.canvas }}
       >
         <svg
           viewBox={viewBox}
@@ -225,7 +226,7 @@ export function PitchCanvas({
               width={2.2}
               height={7.32}
               fill="url(#goalNet)"
-              stroke={theme.accent}
+              stroke={pitchAccent}
               strokeOpacity={0.8}
               strokeWidth={0.36}
             />
@@ -268,7 +269,7 @@ export function PitchCanvas({
                       cy={shot.norm_y}
                       r={r + 0.65}
                       fill="none"
-                      stroke={theme.accent}
+                      stroke={pitchAccent}
                       strokeOpacity={0.42}
                       strokeWidth={0.28}
                     />
@@ -292,7 +293,7 @@ export function PitchCanvas({
                       r={isHover ? r * 1.25 : r}
                       fill={
                         isGoal
-                          ? theme.accent
+                          ? pitchAccent
                           : isSaved
                             ? theme.secondary
                             : isMissed
@@ -416,7 +417,7 @@ export function PitchCanvas({
               <span className="inline-flex items-center gap-1.5">
                 <span
                   className="h-2.5 w-2.5 rounded-full"
-                  style={{ backgroundColor: theme.accent }}
+                  style={{ backgroundColor: pitchAccent }}
                 />
                 Goal
               </span>

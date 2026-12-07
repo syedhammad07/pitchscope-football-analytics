@@ -173,7 +173,7 @@ export function BestXIWorkspace({
           </div>
 
           <div
-            className="relative mx-auto aspect-[3/4] w-full max-w-[560px] overflow-hidden rounded-lg border border-white/[0.1]"
+            className="theme-pitch-stage relative mx-auto aspect-[3/4] w-full max-w-[560px] overflow-hidden rounded-lg border border-white/[0.1]"
             style={{ backgroundColor: activeTheme.pitchBase }}
           >
             {/* Vertical FIFA Pitch SVG Background */}
@@ -248,9 +248,11 @@ export function BestXIWorkspace({
                   >
                     <div className="relative mx-auto flex h-11 w-11 items-center justify-center rounded-full border-2 font-display text-xs font-bold shadow-lg transition-transform duration-150 group-hover:scale-110"
                       style={{
-                        backgroundColor: activeTheme.surface2,
-                        borderColor: clickable ? activeTheme.accent : "rgba(255,255,255,0.2)",
-                        color: "#f4f4f5",
+                        backgroundColor: activeTheme.mode === "light" ? "#37003c" : activeTheme.surface2,
+                        borderColor: clickable
+                          ? (activeTheme.pitchAccent ?? activeTheme.accent)
+                          : "rgba(255,255,255,0.2)",
+                        color: "#ffffff",
                       }}
                     >
                       {clickable ? initials(slot.player_name) : "—"}
@@ -258,8 +260,8 @@ export function BestXIWorkspace({
                         <span
                           className="absolute -right-2 -top-1.5 rounded-full px-1.5 py-0.5 font-mono-num text-[9px] font-bold shadow"
                           style={{
-                            backgroundColor: activeTheme.accent,
-                            color: activeTheme.accentInk,
+                            backgroundColor: activeTheme.pitchAccent ?? activeTheme.accent,
+                            color: activeTheme.mode === "light" ? "#37003c" : activeTheme.accentInk,
                           }}
                         >
                           {Math.round(slot.composite_percentile)}

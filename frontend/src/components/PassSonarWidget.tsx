@@ -56,6 +56,7 @@ export function PassSonarWidget({ data, theme }: PassSonarWidgetProps) {
   const maxR = 82;
   const xt = data.expected_threat;
   const chanceVectors = data.chance_vectors ?? [];
+  const pitchAccent = theme.pitchAccent ?? theme.accent;
 
   return (
     <div className="space-y-4">
@@ -91,14 +92,28 @@ export function PassSonarWidget({ data, theme }: PassSonarWidgetProps) {
                 cy={cy}
                 r={maxR * frac}
                 fill="none"
-                stroke="rgba(255,255,255,0.08)"
+                stroke={theme.mode === "light" ? "rgba(55,0,60,0.16)" : "rgba(255,255,255,0.08)"}
                 strokeDasharray={frac === 1 ? undefined : "2 3"}
                 strokeWidth={0.8}
               />
             ))}
             {/* Cardinal axes */}
-            <line x1={cx} y1={cy - maxR} x2={cx} y2={cy + maxR} stroke="rgba(255,255,255,0.08)" strokeWidth={0.8} />
-            <line x1={cx - maxR} y1={cy} x2={cx + maxR} y2={cy} stroke="rgba(255,255,255,0.08)" strokeWidth={0.8} />
+            <line
+              x1={cx}
+              y1={cy - maxR}
+              x2={cx}
+              y2={cy + maxR}
+              stroke={theme.mode === "light" ? "rgba(55,0,60,0.16)" : "rgba(255,255,255,0.08)"}
+              strokeWidth={0.8}
+            />
+            <line
+              x1={cx - maxR}
+              y1={cy}
+              x2={cx + maxR}
+              y2={cy}
+              stroke={theme.mode === "light" ? "rgba(55,0,60,0.16)" : "rgba(255,255,255,0.08)"}
+              strokeWidth={0.8}
+            />
 
             {/* 12 Directional Wedges */}
             {data.pass_sonar.map((b) => {
@@ -401,7 +416,7 @@ export function PassSonarWidget({ data, theme }: PassSonarWidgetProps) {
                     markerHeight="3.2"
                     orient="auto-start-reverse"
                   >
-                    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill={theme.accent} />
+                    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill={pitchAccent} />
                   </marker>
                   <marker
                     id="chanceArrowSec"
@@ -430,7 +445,7 @@ export function PassSonarWidget({ data, theme }: PassSonarWidgetProps) {
                           width={cell.width - 0.5}
                           height={cell.height - 0.5}
                           rx={0.5}
-                          fill={theme.accent}
+                          fill={pitchAccent}
                           fillOpacity={Math.max(0.1, Math.min(0.88, cell.intensity * 0.85))}
                           stroke={isHover ? "#ffffff" : "rgba(255,255,255,0.08)"}
                           strokeWidth={isHover ? 0.45 : 0.16}
@@ -458,7 +473,7 @@ export function PassSonarWidget({ data, theme }: PassSonarWidgetProps) {
                   <g>
                     {chanceVectors.map((cv) => {
                       const isHover = hoveredChance?.id === cv.id;
-                      const color = cv.is_assist ? theme.accent : theme.secondary;
+                      const color = cv.is_assist ? pitchAccent : theme.secondary;
                       return (
                         <g
                           key={cv.id}

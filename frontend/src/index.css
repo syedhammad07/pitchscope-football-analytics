@@ -98,3 +98,200 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.26);
 }
+
+/* ============================================================================
+   LIGHT BROADCAST MODE (Official Premier League App: White Canvas + #37003c)
+   ============================================================================ */
+[data-theme-mode="light"] {
+  --ink-primary: #240029;
+  --ink-secondary: #4e3357;
+  --ink-muted: #76607d;
+  color-scheme: light;
+}
+
+[data-theme-mode="light"] body,
+[data-theme-mode="light"] .theme-canvas {
+  color: #240029;
+}
+
+/* Official Premier League Imperial Purple (#37003c) Top App Bar */
+[data-theme-mode="light"] .theme-header {
+  background-color: var(--theme-header-bg) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff;
+}
+
+[data-theme-mode="light"] .theme-header .theme-header-pill-group {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+[data-theme-mode="light"] .theme-header .theme-accent-bg {
+  background-color: #00ff85 !important;
+  color: #37003c !important;
+}
+
+[data-theme-mode="light"] .theme-header .theme-header-control {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  color: #ffffff !important;
+}
+
+[data-theme-mode="light"] .theme-header .theme-header-control:hover {
+  background-color: rgba(255, 255, 255, 0.16) !important;
+  border-color: rgba(255, 255, 255, 0.35) !important;
+}
+
+[data-theme-mode="light"] .theme-header .text-zinc-100,
+[data-theme-mode="light"] .theme-header .text-zinc-200 {
+  color: #ffffff !important;
+}
+
+[data-theme-mode="light"] .theme-header .text-zinc-400 {
+  color: rgba(255, 255, 255, 0.78) !important;
+}
+
+[data-theme-mode="light"] .theme-header .text-zinc-500 {
+  color: rgba(255, 255, 255, 0.65) !important;
+}
+
+[data-theme-mode="light"] .theme-header select option {
+  background-color: #37003c !important;
+  color: #ffffff !important;
+}
+
+/* Crisp White Cards & Elevation on Light Canvas */
+[data-theme-mode="light"] .theme-surface,
+[data-theme-mode="light"] [class*="bg-[var(--theme-surface)]"] {
+  box-shadow: 0 1px 3px rgba(55, 0, 60, 0.06), 0 1px 2px rgba(55, 0, 60, 0.04);
+}
+
+/* Light-Mode Typography Contrast Mapping (scoped outside dark header, pitch stages & solid accent pills) */
+[data-theme-mode="light"] :not(.theme-header):not(.theme-header *):not(.theme-pitch-stage):not(.theme-pitch-stage *):not(.theme-accent-bg) {
+  --pl-light-scope: 1;
+}
+
+[data-theme-mode="light"] main .text-zinc-50,
+[data-theme-mode="light"] main .text-zinc-100,
+[data-theme-mode="light"] main .text-white,
+[data-theme-mode="light"] aside .text-zinc-50,
+[data-theme-mode="light"] aside .text-zinc-100,
+[data-theme-mode="light"] aside .text-white,
+[data-theme-mode="light"] .theme-subbar .text-white,
+[data-theme-mode="light"] .theme-subbar .text-zinc-100 {
+  color: #240029;
+}
+
+[data-theme-mode="light"] main .text-zinc-200,
+[data-theme-mode="light"] aside .text-zinc-200,
+[data-theme-mode="light"] .theme-subbar .text-zinc-200 {
+  color: #37003c;
+}
+
+[data-theme-mode="light"] main .text-zinc-300,
+[data-theme-mode="light"] aside .text-zinc-300,
+[data-theme-mode="light"] .theme-subbar .text-zinc-300 {
+  color: #4c2d54;
+}
+
+[data-theme-mode="light"] main .text-zinc-400,
+[data-theme-mode="light"] aside .text-zinc-400,
+[data-theme-mode="light"] .theme-subbar .text-zinc-400 {
+  color: #62466b;
+}
+
+[data-theme-mode="light"] main .text-zinc-500,
+[data-theme-mode="light"] main .text-zinc-600,
+[data-theme-mode="light"] aside .text-zinc-500,
+[data-theme-mode="light"] aside .text-zinc-600,
+[data-theme-mode="light"] .theme-subbar .text-zinc-500,
+[data-theme-mode="light"] .theme-subbar .text-zinc-600 {
+  color: #775f80;
+}
+
+/* Preserve Crisp White Ink inside Solid Accent Buttons & Dark Pitch Overlays */
+[data-theme-mode="light"] .theme-accent-bg,
+[data-theme-mode="light"] .theme-accent-bg * {
+  color: var(--theme-accent-ink) !important;
+}
+
+[data-theme-mode="light"] .theme-pitch-stage .text-zinc-50,
+[data-theme-mode="light"] .theme-pitch-stage .text-zinc-100,
+[data-theme-mode="light"] .theme-pitch-stage .text-white {
+  color: #ffffff !important;
+}
+
+[data-theme-mode="light"] .theme-pitch-stage .text-zinc-200,
+[data-theme-mode="light"] .theme-pitch-stage .text-zinc-300 {
+  color: #e4e4e7 !important;
+}
+
+[data-theme-mode="light"] .theme-pitch-stage .text-zinc-400,
+[data-theme-mode="light"] .theme-pitch-stage .text-zinc-500 {
+  color: #a1a1aa !important;
+}
+
+/* Light-Mode Translucent White Borders, Dividers & Soft Backgrounds -> Crisp Plum Hairlines */
+[data-theme-mode="light"] main [class*="border-white/"],
+[data-theme-mode="light"] aside [class*="border-white/"],
+[data-theme-mode="light"] .theme-subbar [class*="border-white/"] {
+  border-color: rgba(55, 0, 60, 0.13);
+}
+
+[data-theme-mode="light"] main [class*="divide-white/"] > :not([hidden]) ~ :not([hidden]),
+[data-theme-mode="light"] aside [class*="divide-white/"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(55, 0, 60, 0.1);
+}
+
+[data-theme-mode="light"] main [class*="bg-white/["],
+[data-theme-mode="light"] aside [class*="bg-white/["],
+[data-theme-mode="light"] .theme-subbar [class*="bg-white/["] {
+  background-color: rgba(55, 0, 60, 0.05);
+}
+
+[data-theme-mode="light"] main [class*="bg-black/20"],
+[data-theme-mode="light"] main [class*="bg-black/25"],
+[data-theme-mode="light"] .theme-subbar[class*="bg-black/20"] {
+  background-color: rgba(55, 0, 60, 0.035);
+}
+
+[data-theme-mode="light"] .theme-subbar .bg-white\/15 {
+  background-color: #37003c;
+  color: #ffffff;
+}
+
+[data-theme-mode="light"] .theme-subbar .bg-white\/\[0\.1\] {
+  background-color: rgba(55, 0, 60, 0.12);
+  color: #37003c;
+}
+
+[data-theme-mode="light"] main select option,
+[data-theme-mode="light"] aside select option {
+  background-color: #ffffff;
+  color: #240029;
+}
+
+/* Light-Mode Recharts Gridlines & Axis Ticks */
+[data-theme-mode="light"] .recharts-cartesian-grid line {
+  stroke: rgba(55, 0, 60, 0.09) !important;
+}
+
+[data-theme-mode="light"] .recharts-polar-grid line,
+[data-theme-mode="light"] .recharts-polar-grid path {
+  stroke: rgba(55, 0, 60, 0.14) !important;
+}
+
+[data-theme-mode="light"] .recharts-tooltip-wrapper .recharts-default-tooltip {
+  background-color: #ffffff !important;
+  border-color: rgba(55, 0, 60, 0.2) !important;
+  color: #240029 !important;
+  box-shadow: 0 8px 24px rgba(55, 0, 60, 0.12);
+}
+
+[data-theme-mode="light"] ::-webkit-scrollbar-thumb {
+  background: rgba(55, 0, 60, 0.22);
+}
+
+[data-theme-mode="light"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(55, 0, 60, 0.38);
+}
