@@ -462,6 +462,9 @@ class StatsBombOpenDataProvider:
 
                 # Store key/progressive/cross passes in events table for midfield/winger spatial maps
                 if is_prog or is_cross or ev_id in pass_to_xg:
+                    rec_obj = pass_obj.get("recipient") or {}
+                    rec_id = str(rec_obj["id"]) if rec_obj.get("id") is not None else None
+                    rec_name = rec_obj.get("name")
                     events_out.append(
                         StatsBombEventRecord(
                             external_event_id=ev_id,
@@ -481,7 +484,10 @@ class StatsBombOpenDataProvider:
                                 "progressive": is_prog,
                                 "cross": is_cross,
                                 "key_pass": ev_id in pass_to_xg,
+                                "assist": ev_id in pass_is_goal_assist,
                                 "xa": round(pass_to_xg.get(ev_id, 0.0), 4),
+                                "recipient_id": rec_id,
+                                "recipient_name": rec_name,
                             },
                         )
                     )

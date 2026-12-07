@@ -709,6 +709,31 @@ export interface PassSonarBin {
   completion_pct: number | null;
 }
 
+export interface XtGridCell {
+  col: number;
+  row: number;
+  x_start: number;
+  y_start: number;
+  width: number;
+  height: number;
+  xt_added: number;
+  actions: number;
+  intensity: number;
+}
+
+export interface ChanceVectorItem {
+  id: number;
+  minute: number | null;
+  x: number;
+  y: number;
+  end_x: number;
+  end_y: number;
+  xa: number;
+  is_assist: boolean;
+  is_cross: boolean;
+  recipient_name: string | null;
+}
+
 export interface TacticalProfileResponse {
   player_id: number;
   player_name: string;
@@ -720,6 +745,40 @@ export interface TacticalProfileResponse {
   pass_sonar: PassSonarBin[];
   lanes: Array<{ lane: string; count: number; share_pct: number }>;
   thirds: Array<{ third: string; count: number; share_pct: number }>;
+  expected_threat?: {
+    model: string;
+    xt_total_added: number;
+    xt_pass_added: number;
+    xt_carry_added: number;
+    xt_net: number;
+    xt_per_90: number | null;
+    actions_evaluated: number;
+    grid: XtGridCell[];
+  };
+  chance_vectors?: ChanceVectorItem[];
+}
+
+export interface PassNetworkNode {
+  player_id: number;
+  player_name: string;
+  position: string | null;
+  minutes: number;
+  avg_x: number;
+  avg_y: number;
+  actions: number;
+  passes: number;
+}
+
+export interface PassNetworkEdge {
+  from_id: number;
+  to_id: number;
+  count: number;
+}
+
+export interface TeamPassNetwork {
+  team_name: string;
+  nodes: PassNetworkNode[];
+  edges: PassNetworkEdge[];
 }
 
 export interface MatchStoryResponse {
@@ -771,6 +830,45 @@ export interface MatchStoryResponse {
     defensive_actions: number;
     impact_score: number;
   }>;
+  has_exact_pass_links?: boolean;
+  passing_networks?: {
+    home: TeamPassNetwork;
+    away: TeamPassNetwork;
+  };
+}
+
+export interface ScatterMetricDef {
+  key: string;
+  label: string;
+  unit: string;
+}
+
+export interface ScatterPoint {
+  player_id: number;
+  player_name: string;
+  team_name: string | null;
+  position: CanonicalPosition;
+  competition_code: string;
+  competition_name: string;
+  season_label: string;
+  minutes: number;
+  x: number;
+  y: number;
+  composite_percentile: number | null;
+  archetype: string | null;
+}
+
+export interface ScatterExplorerResponse {
+  position: string;
+  competition_code: string;
+  min_minutes: number;
+  x_metric: ScatterMetricDef;
+  y_metric: ScatterMetricDef;
+  available_metrics: ScatterMetricDef[];
+  player_count: number;
+  median_x: number | null;
+  median_y: number | null;
+  points: ScatterPoint[];
 }
 
 export interface BestXIPlayerSlot {

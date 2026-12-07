@@ -12,6 +12,7 @@ import type {
   PlayerReportResponse,
   PlayerSearchResult,
   PlayerSeasonDashboardResponse,
+  ScatterExplorerResponse,
   ScoutingRecommendResponse,
   ShootingHeatmapResponse,
   ShotmapResponse,
@@ -171,6 +172,15 @@ export const api = {
 
   getBestXI: (params: { competition_code?: string; formation?: string; min_minutes?: number }) =>
     fetchJson<BestXIResponse>("/api/best-xi", params),
+
+  getScatterExplorer: (params: {
+    position?: string;
+    competition_code?: string;
+    x_metric?: string;
+    y_metric?: string;
+    min_minutes?: number;
+    limit?: number;
+  }) => fetchJson<ScatterExplorerResponse>("/api/analytics/scatter", params),
 
   listWatchlist: () => fetchJson<WatchlistItem[]>("/api/watchlist"),
 

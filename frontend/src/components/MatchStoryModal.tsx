@@ -30,6 +30,7 @@ export function MatchStoryModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hoveredShot, setHoveredShot] = useState<MatchStoryResponse["shots"][number] | null>(null);
+  const [netSide, setNetSide] = useState<"home" | "away">("home");
 
   useEffect(() => {
     if (matchId === null) return;
@@ -254,6 +255,135 @@ export function MatchStoryModal({
                   </div>
                 </div>
               </div>
+
+              {/* Team Average Positions & Passing Network */}
+              {story.passing_networks && (
+                <div className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-4">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="text-xs font-semibold uppercase tracking-wider text-zinc-200">
+                        Team Average Positions & Passing Network
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-zinc-500">
+                        {story.has_exact_pass_links
+                          ? "Plotted at mean verified event coordinates · Line width ∝ completed passes between teammates"
+                          : "Plotted at mean verified event coordinates · Node size ∝ recorded actions (exact teammate links captured on newly synced fixtures)"}
+                      </p>
+                    </div>
+                    <div className="inline-flex rounded-md border border-[var(--theme-border)] bg-[var(--theme-canvas)] p-0.5 text-[11px]">
+                      <button
+                        onClick={() => setNetSide("home")}
+                        className={`rounded px-2.5 py-1 font-medium ${
+                          netSide === "home" ? "theme-accent-bg" : "text-zinc-400 hover:text-zinc-100"
+                        }`}
+                      >
+                        {story.home_team}
+                      </button>
+                      <button
+                        onClick={() => setNetSide("away")}
+                        className={`rounded px-2.5 py-1 font-medium ${
+                          netSide === "away" ? "theme-accent-bg" : "text-zinc-400 hover:text-zinc-100"
+                        }`}
+                      >
+                        {story.away_team}
+                      </button>
+                    </div>
+                  </div>
+
+                  {(() => {
+                    const net = story.passing_networks[netSide];
+                    const nodeMap = new Map(net.nodes.map((n) => [n.player_id, n]));
+                    const maxActions = Math.max(1, ...net.nodes.map((n) => n.actions));
+                    const maxEdge = Math.max(1, ...net.edges.map((e) => e.count));
+                    const sideColor = netSide === "home" ? theme.accent : theme.secondary;
+
+                    return (
+                      <svg
+                        viewBox="-2 -2 109 72"
+                        className="h-auto max-h-[300px] w-full rounded border border-white/[0.08]"
+                        style={{ backgroundColor: theme.pitchBase }}
+                      >
+                        <g fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth={0.3}>
+                          <rect x={0} y={0} width={105} height={68} />
+                          <line x1={52.5} y1={0} x2={52.5} y2={68} />
+                          <circle cx={52.5} cy={34} r={9.15} />
+                          <rect x={0} y={13.84} width={16.5} height={40.32} />
+                          <rect x={88.5} y={13.84} width={16.5} height={40.32} />
+                        </g>
+
+                        {/* Exact Teammate Pass Links (when captured) */}
+                        {net.edges.map((edge, idx) => {
+                          const n1 = nodeMap.get(edge.from_id);
+                          const n2 = nodeMap.get(edge.to_id);
+                          if (!n1 || !n2) return null;
+                          const w = 0.25 + (edge.count / maxEdge) * 1.45;
+                          return (
+                            <line
+                              key={idx}
+                              x1={n1.avg_x}
+                              y1={n1.avg_y}
+                              x2={n2.avg_x}
+                              y2={n2.avg_y}
+                              stroke={sideColor}
+                              strokeOpacity={0.22 + (edge.count / maxEdge) * 0.55}
+                              strokeWidth={w}
+                            />
+                          );
+                        })}
+
+                        {/* Starter Average Position Nodes */}
+                        {net.nodes.map((n) => {
+                          const r = 1.65 + (n.actions / maxActions) * 1.85;
+                          const short = n.player_name.split(" ").slice(-1)[0].slice(0, 10);
+                          return (
+                            <g
+                              key={n.player_id}
+                              className="cursor-pointer"
+                              onClick={() => {
+                                if (onOpenPlayer) {
+                                  onOpenPlayer(n.player_id);
+                                  onClose();
+                                }
+                              }}
+                            >
+                              <circle
+                                cx={n.avg_x}
+                                cy={n.avg_y}
+                                r={r}
+                                fill={theme.surface2}
+                                stroke={sideColor}
+                                strokeWidth={0.55}
+                              />
+                              <text
+                                x={n.avg_x}
+                                y={n.avg_y + 0.65}
+                                textAnchor="middle"
+                                fill="#fafafa"
+                                fontSize="1.7"
+                                fontWeight="700"
+                                fontFamily="IBM Plex Mono, monospace"
+                              >
+                                {n.position ?? ""}
+                              </text>
+                              <text
+                                x={n.avg_x}
+                                y={n.avg_y + r + 2.3}
+                                textAnchor="middle"
+                                fill="#e4e4e7"
+                                fontSize="2.1"
+                                fontWeight="600"
+                                fontFamily="DM Sans, sans-serif"
+                              >
+                                {short}
+                              </text>
+                            </g>
+                          );
+                        })}
+                      </svg>
+                    );
+                  })()}
+                </div>
+              )}
 
               {/* Top Performers Table */}
               <div className="overflow-hidden rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)]">

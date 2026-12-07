@@ -1,6 +1,11 @@
 import { useState } from "react";
 import type { CompetitionTheme } from "../theme/competitionThemes";
-import type { PassSonarBin, TacticalProfileResponse } from "../types/api";
+import type {
+  ChanceVectorItem,
+  PassSonarBin,
+  TacticalProfileResponse,
+  XtGridCell,
+} from "../types/api";
 
 interface PassSonarWidgetProps {
   data: TacticalProfileResponse | null;
@@ -34,6 +39,9 @@ function describeWedge(
 
 export function PassSonarWidget({ data, theme }: PassSonarWidgetProps) {
   const [hoveredBin, setHoveredBin] = useState<PassSonarBin | null>(null);
+  const [pitchOverlay, setPitchOverlay] = useState<"xt" | "chances">("xt");
+  const [hoveredCell, setHoveredCell] = useState<XtGridCell | null>(null);
+  const [hoveredChance, setHoveredChance] = useState<ChanceVectorItem | null>(null);
 
   if (!data || data.total_events === 0) {
     return (
@@ -46,9 +54,12 @@ export function PassSonarWidget({ data, theme }: PassSonarWidgetProps) {
   const cx = 110;
   const cy = 110;
   const maxR = 82;
+  const xt = data.expected_threat;
+  const chanceVectors = data.chance_vectors ?? [];
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       {/* Left: 12-Sector Radial Pass Sonar */}
       <div className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-5 lg:col-span-5">
         <div className="flex items-start justify-between gap-2">
@@ -254,6 +265,236 @@ export function PassSonarWidget({ data, theme }: PassSonarWidgetProps) {
           </div>
         </div>
       </div>
+      </div>
+
+      {/* Expected Threat (xT) 12x8 Pitch Surface & Chance Creation / Assist Vectors */}
+      {xt && (
+        <div className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] pb-4">
+            <div>
+              <div className="font-mono-num text-[10px] uppercase tracking-widest text-zinc-500">
+                Expected Threat (xT) & Shot-Creating Origins
+              </div>
+              <p className="mt-0.5 text-[11px] text-zinc-400">
+                {xt.model} · Deterministic value added across {xt.actions_evaluated} verified completed passes & progressive carries
+              </p>
+            </div>
+            <div className="inline-flex rounded-md border border-[var(--theme-border)] bg-[var(--theme-canvas)] p-0.5 text-[11px]">
+              <button
+                onClick={() => setPitchOverlay("xt")}
+                className={`rounded px-2.5 py-1 font-medium transition-colors ${
+                  pitchOverlay === "xt" ? "theme-accent-bg" : "text-zinc-400 hover:text-zinc-100"
+                }`}
+              >
+                xT Threat Grid (12×8)
+              </button>
+              <button
+                onClick={() => setPitchOverlay("chances")}
+                className={`rounded px-2.5 py-1 font-medium transition-colors ${
+                  pitchOverlay === "chances"
+                    ? "theme-accent-bg"
+                    : "text-zinc-400 hover:text-zinc-100"
+                }`}
+              >
+                Chance & Assist Vectors ({chanceVectors.length})
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-12">
+            {/* Left KPI Column */}
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:col-span-4 lg:grid-cols-2">
+              <div className="rounded-md border border-white/[0.07] bg-[var(--theme-canvas)]/70 p-3">
+                <div className="text-[10px] uppercase tracking-wider text-zinc-500">Total xT Added</div>
+                <div
+                  className="font-display font-mono-num mt-1 text-2xl font-bold"
+                  style={{ color: theme.accent }}
+                >
+                  +{xt.xt_total_added.toFixed(2)}
+                </div>
+                <div className="font-mono-num text-[10px] text-zinc-500">Net {xt.xt_net >= 0 ? "+" : ""}{xt.xt_net.toFixed(2)}</div>
+              </div>
+              <div className="rounded-md border border-white/[0.07] bg-[var(--theme-canvas)]/70 p-3">
+                <div className="text-[10px] uppercase tracking-wider text-zinc-500">xT / 90</div>
+                <div className="font-display font-mono-num mt-1 text-2xl font-bold text-zinc-100">
+                  {xt.xt_per_90 !== null ? `+${xt.xt_per_90.toFixed(3)}` : "—"}
+                </div>
+                <div className="font-mono-num text-[10px] text-zinc-500">Per 90 mins</div>
+              </div>
+              <div className="rounded-md border border-white/[0.07] bg-[var(--theme-canvas)]/70 p-3">
+                <div className="text-[10px] uppercase tracking-wider text-zinc-500">Pass xT</div>
+                <div className="font-display font-mono-num mt-1 text-xl font-bold" style={{ color: theme.secondary }}>
+                  +{xt.xt_pass_added.toFixed(2)}
+                </div>
+                <div className="font-mono-num text-[10px] text-zinc-500">Ball distribution</div>
+              </div>
+              <div className="rounded-md border border-white/[0.07] bg-[var(--theme-canvas)]/70 p-3">
+                <div className="text-[10px] uppercase tracking-wider text-zinc-500">Carry xT</div>
+                <div className="font-display font-mono-num mt-1 text-xl font-bold text-zinc-200">
+                  +{xt.xt_carry_added.toFixed(2)}
+                </div>
+                <div className="font-mono-num text-[10px] text-zinc-500">Ball carrying</div>
+              </div>
+              <div className="col-span-2 rounded-md border border-white/[0.07] bg-black/25 p-3 text-[11px] sm:col-span-4 lg:col-span-2">
+                {pitchOverlay === "xt" ? (
+                  hoveredCell ? (
+                    <div className="space-y-1 font-mono-num">
+                      <div className="text-[10px] uppercase text-zinc-500">
+                        Zone ({hoveredCell.col + 1}, {hoveredCell.row + 1})
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-zinc-400">xT Added</span>
+                        <span style={{ color: theme.accent }} className="font-semibold">
+                          +{hoveredCell.xt_added.toFixed(3)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-zinc-400">Threat Actions</span>
+                        <span className="text-zinc-200">{hoveredCell.actions}</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-zinc-500">
+                      Hover any zone cell on the pitch to inspect exact xT generated from that corridor.
+                    </div>
+                  )
+                ) : hoveredChance ? (
+                  <div className="space-y-1 font-mono-num">
+                    <div className="text-[10px] uppercase" style={{ color: hoveredChance.is_assist ? theme.accent : theme.secondary }}>
+                      {hoveredChance.is_assist ? "GOAL ASSIST" : "KEY PASS"} · {hoveredChance.minute ?? "—"}&apos;
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">Shot xA</span>
+                      <span className="font-semibold text-zinc-100">{hoveredChance.xa.toFixed(3)}</span>
+                    </div>
+                    {hoveredChance.recipient_name && (
+                      <div className="flex justify-between">
+                        <span className="text-zinc-400">Recipient</span>
+                        <span className="truncate text-zinc-200">{hoveredChance.recipient_name}</span>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-zinc-500">
+                    {chanceVectors.length} verified key passes & assists plotted from exact launch to reception coordinates. Hover any arrow.
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Right Pitch SVG: 12x8 xT Grid OR Chance Creation Arrows */}
+            <div className="lg:col-span-8">
+              <svg
+                viewBox="-2 -2 109 72"
+                className="h-auto max-h-[340px] w-full rounded-lg border border-white/[0.08]"
+                style={{ backgroundColor: theme.pitchBase }}
+                role="img"
+                aria-label="Expected Threat and Chance Creation pitch"
+              >
+                <defs>
+                  <marker
+                    id="chanceArrowAccent"
+                    viewBox="0 0 10 10"
+                    refX="7"
+                    refY="5"
+                    markerWidth="3.2"
+                    markerHeight="3.2"
+                    orient="auto-start-reverse"
+                  >
+                    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill={theme.accent} />
+                  </marker>
+                  <marker
+                    id="chanceArrowSec"
+                    viewBox="0 0 10 10"
+                    refX="7"
+                    refY="5"
+                    markerWidth="3"
+                    markerHeight="3"
+                    orient="auto-start-reverse"
+                  >
+                    <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill={theme.secondary} />
+                  </marker>
+                </defs>
+
+                {/* 12x8 xT Grid Layer */}
+                {pitchOverlay === "xt" && (
+                  <g>
+                    {xt.grid.map((cell) => {
+                      const isHover =
+                        hoveredCell?.col === cell.col && hoveredCell?.row === cell.row;
+                      return (
+                        <rect
+                          key={`${cell.col}-${cell.row}`}
+                          x={cell.x_start + 0.25}
+                          y={cell.y_start + 0.25}
+                          width={cell.width - 0.5}
+                          height={cell.height - 0.5}
+                          rx={0.5}
+                          fill={theme.accent}
+                          fillOpacity={Math.max(0.1, Math.min(0.88, cell.intensity * 0.85))}
+                          stroke={isHover ? "#ffffff" : "rgba(255,255,255,0.08)"}
+                          strokeWidth={isHover ? 0.45 : 0.16}
+                          className="cursor-pointer transition-opacity"
+                          onMouseEnter={() => setHoveredCell(cell)}
+                          onMouseLeave={() => setHoveredCell(null)}
+                        />
+                      );
+                    })}
+                  </g>
+                )}
+
+                {/* FIFA Pitch Markings */}
+                <g fill="none" stroke="rgba(255,255,255,0.24)" strokeWidth={0.28}>
+                  <rect x={0} y={0} width={105} height={68} />
+                  <line x1={52.5} y1={0} x2={52.5} y2={68} />
+                  <circle cx={52.5} cy={34} r={9.15} />
+                  <rect x={0} y={13.84} width={16.5} height={40.32} />
+                  <rect x={88.5} y={13.84} width={16.5} height={40.32} />
+                  <rect x={99.5} y={24.84} width={5.5} height={18.32} />
+                </g>
+
+                {/* Chance Creation & Assist Vectors Layer */}
+                {pitchOverlay === "chances" && (
+                  <g>
+                    {chanceVectors.map((cv) => {
+                      const isHover = hoveredChance?.id === cv.id;
+                      const color = cv.is_assist ? theme.accent : theme.secondary;
+                      return (
+                        <g
+                          key={cv.id}
+                          className="cursor-pointer"
+                          onMouseEnter={() => setHoveredChance(cv)}
+                          onMouseLeave={() => setHoveredChance(null)}
+                        >
+                          <line
+                            x1={cv.x}
+                            y1={cv.y}
+                            x2={cv.end_x}
+                            y2={cv.end_y}
+                            stroke={color}
+                            strokeWidth={isHover ? 0.95 : cv.is_assist ? 0.65 : 0.38}
+                            strokeOpacity={isHover ? 1 : cv.is_assist ? 0.95 : 0.62}
+                            markerEnd={
+                              cv.is_assist ? "url(#chanceArrowAccent)" : "url(#chanceArrowSec)"
+                            }
+                          />
+                          <circle
+                            cx={cv.x}
+                            cy={cv.y}
+                            r={cv.is_assist ? 0.9 : 0.6}
+                            fill={color}
+                            fillOpacity={0.9}
+                          />
+                        </g>
+                      );
+                    })}
+                  </g>
+                )}
+              </svg>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

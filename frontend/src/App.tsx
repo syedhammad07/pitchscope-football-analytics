@@ -1,5 +1,5 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, Bookmark, Download, Search, SlidersHorizontal } from "lucide-react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowUpRight, Bookmark, Check, Download, Link2, Search, SlidersHorizontal } from "lucide-react";
 import { api } from "./api/client";
 import { CommandPalette } from "./components/CommandPalette";
 import { ComparePanel } from "./components/ComparePanel";
@@ -136,14 +136,47 @@ function getHeadlineMetrics(dashboard: PlayerSeasonDashboardResponse) {
   ];
 }
 
+const VALID_WORKSPACES: WorkspaceMode[] = ["player", "bestxi", "scouting", "teams"];
+const VALID_TABS: TabKey[] = [
+  "overview",
+  "shots",
+  "events",
+  "expectations",
+  "financial",
+  "form",
+  "compare",
+  "report",
+  "matches",
+  "quality",
+];
+
+function readInitialUrlState() {
+  const sp = new URLSearchParams(window.location.search);
+  const ws = sp.get("workspace") as WorkspaceMode | null;
+  const tab = sp.get("tab") as TabKey | null;
+  const player = sp.get("player");
+  const season = sp.get("season");
+  const comp = sp.get("comp") || "";
+  const league = sp.get("league") || "";
+  return {
+    workspace: ws && VALID_WORKSPACES.includes(ws) ? ws : ("player" as WorkspaceMode),
+    tab: tab && VALID_TABS.includes(tab) ? tab : ("overview" as TabKey),
+    playerId: player && !Number.isNaN(Number(player)) ? Number(player) : null,
+    seasonYear: season && !Number.isNaN(Number(season)) ? Number(season) : null,
+    compCode: comp,
+    leagueFilter: league,
+  };
+}
+
 export default function App() {
-  const [workspace, setWorkspace] = useState<WorkspaceMode>("player");
-  const [activeTab, setActiveTab] = useState<TabKey>("overview");
+  const initialUrl = useRef(readInitialUrlState());
+  const [workspace, setWorkspace] = useState<WorkspaceMode>(initialUrl.current.workspace);
+  const [activeTab, setActiveTab] = useState<TabKey>(initialUrl.current.tab);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   // Synced Competitions & Active League/Tournament Filter
   const [competitions, setCompetitions] = useState<SyncedCompetitionItem[]>([]);
-  const [leagueFilter, setLeagueFilter] = useState<string>("");
+  const [leagueFilter, setLeagueFilter] = useState<string>(initialUrl.current.leagueFilter);
   const [teamThemeComp, setTeamThemeComp] = useState<{ code: string; name: string } | null>(null);
 
   // Search & Roster state
@@ -151,8 +184,14 @@ export default function App() {
   const [posFilter, setPosFilter] = useState<string>("");
   const [players, setPlayers] = useState<PlayerSearchResult[]>([]);
   const [featuredRoster, setFeaturedRoster] = useState<PlayerSearchResult[]>([]);
-  const [selectedPlayerId, setSelectedPlayerId] = useState<number | null>(null);
-  const [preferredCompCode, setPreferredCompCode] = useState<string | null>(null);
+  const [selectedPlayerId, setSelectedPlayerId] = useState<number | null>(
+    initialUrl.current.playerId
+  );
+  const [preferredCompCode, setPreferredCompCode] = useState<string | null>(
+    initialUrl.current.compCode || initialUrl.current.leagueFilter || null
+  );
+  const preferredSeasonRef = useRef<number | null>(initialUrl.current.seasonYear);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   // Player Profile & Season/Competition Context
   const [profile, setProfile] = useState<PlayerProfileResponse | null>(null);
@@ -219,6 +258,32 @@ export default function App() {
   useEffect(() => {
     applyCompetitionThemeToRoot(activeTheme);
   }, [activeTheme]);
+
+  // Shareable Deep-Link URL synchronization
+  useEffect(() => {
+    const sp = new URLSearchParams();
+    if (workspace !== "player") sp.set("workspace", workspace);
+    if (leagueFilter) sp.set("league", leagueFilter);
+    if (workspace === "player" && selectedPlayerId !== null) {
+      sp.set("player", String(selectedPlayerId));
+      if (selectedSeason !== null) sp.set("season", String(selectedSeason));
+      if (selectedCompCode) sp.set("comp", selectedCompCode);
+      if (activeTab !== "overview") sp.set("tab", activeTab);
+    }
+    const qs = sp.toString();
+    const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+    window.history.replaceState(null, "", nextUrl);
+  }, [workspace, activeTab, selectedPlayerId, selectedSeason, selectedCompCode, leagueFilter]);
+
+  const handleCopyShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      // Clipboard may be unavailable in restricted contexts
+    }
+  };
 
   // Global Cmd+K / Ctrl+K shortcut
   useEffect(() => {
@@ -328,10 +393,20 @@ export default function App() {
       .getPlayerProfile(selectedPlayerId)
       .then((p) => {
         setProfile(p);
+        const matchingUrlSeason =
+          preferredSeasonRef.current !== null
+            ? p.available_seasons.find(
+                (s) =>
+                  s.season_year === preferredSeasonRef.current &&
+                  (!preferredCompCode || s.competition_code === preferredCompCode)
+              )
+            : undefined;
+        preferredSeasonRef.current = null;
         const matchingPref = preferredCompCode
           ? p.available_seasons.find((s) => s.competition_code === preferredCompCode)
           : undefined;
         const bestSeason =
+          matchingUrlSeason ??
           matchingPref ??
           [...p.available_seasons].sort((a, b) => (b.minutes ?? 0) - (a.minutes ?? 0))[0];
         setSelectedSeason(bestSeason ? bestSeason.season_year : null);
@@ -671,20 +746,20 @@ export default function App() {
         />
       )}
 
-      {/* Quiet Chrome Top Command Bar */}
+      {/* Quiet Chrome Top Command Bar (responsive down to < 900px) */}
       <header className="sticky top-0 z-30 border-b border-[var(--theme-border)] bg-[var(--theme-canvas)]/90 backdrop-blur-md transition-colors duration-300">
-        <div className="mx-auto flex h-13 max-w-[1400px] items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex shrink-0 items-center gap-3">
+        <div className="mx-auto flex h-13 max-w-[1400px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <div className="flex items-center gap-2">
               <span
                 className="h-2 w-2 rounded-full transition-colors duration-300"
                 style={{ backgroundColor: activeTheme.accent }}
               />
-              <span className="font-display text-sm font-bold tracking-[0.14em] text-zinc-100">
+              <span className="font-display text-xs font-bold tracking-[0.14em] text-zinc-100 sm:text-sm">
                 PITCHSCOPE
               </span>
             </div>
-            <span className="hidden h-3.5 w-px bg-white/15 sm:inline-block" />
+            <span className="hidden h-3.5 w-px bg-white/15 md:inline-block" />
             <div className="inline-flex rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] p-0.5 text-[11px]">
               {(
                 [
@@ -697,7 +772,7 @@ export default function App() {
                 <button
                   key={modeKey}
                   onClick={() => setWorkspace(modeKey)}
-                  className={`rounded px-2.5 py-1 font-medium transition-colors ${
+                  className={`whitespace-nowrap rounded px-2 py-1 font-medium transition-colors sm:px-2.5 ${
                     workspace === modeKey
                       ? "theme-accent-bg"
                       : "text-zinc-400 hover:text-zinc-100"
@@ -711,22 +786,22 @@ export default function App() {
 
           <button
             onClick={() => setPaletteOpen(true)}
-            className="flex w-full max-w-md items-center justify-between rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] px-3 py-1.5 text-left text-xs text-zinc-400 transition-colors hover:border-white/25 hover:text-zinc-200"
+            className="flex min-w-0 flex-1 max-w-sm items-center justify-between rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] px-2.5 py-1.5 text-left text-xs text-zinc-400 transition-colors hover:border-white/25 hover:text-zinc-200 sm:px-3"
           >
-            <span className="flex items-center gap-2 truncate">
-              <Search className="h-3.5 w-3.5 text-zinc-500" />
-              <span>
-                Search {healthCounts?.players ?? 2500} players across Top-5 Leagues & Tournaments...
+            <span className="flex min-w-0 items-center gap-2 truncate">
+              <Search className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
+              <span className="truncate">
+                Search {healthCounts?.players ?? 3000} players...
               </span>
             </span>
-            <kbd className="hidden rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono-num text-[10px] text-zinc-500 sm:inline-block">
+            <kbd className="ml-2 hidden shrink-0 rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono-num text-[10px] text-zinc-500 sm:inline-block">
               ⌘K
             </kbd>
           </button>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {workspace === "player" && (
-              <div className="hidden shrink-0 items-center gap-2 lg:flex">
+              <div className="hidden shrink-0 items-center gap-2 xl:flex">
                 {seasonOptions.length > 0 && (
                   <select
                     value={`${selectedSeason ?? ""}::${selectedCompCode}`}
@@ -776,7 +851,7 @@ export default function App() {
               className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-white/25 hover:text-white"
             >
               <Bookmark className="h-3.5 w-3.5" style={{ color: activeTheme.accent }} />
-              <span className="hidden sm:inline">Watchlist</span>
+              <span className="hidden lg:inline">Watchlist</span>
               {watchlist.length > 0 && (
                 <span
                   className="rounded px-1.5 py-0.2 font-mono-num text-[10px] font-bold"
@@ -1036,6 +1111,22 @@ export default function App() {
                             >
                               <Download className="h-3 w-3" />
                               Export Card
+                            </button>
+                            <button
+                              onClick={handleCopyShareLink}
+                              className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition-colors hover:border-white/25 hover:text-white"
+                            >
+                              {copiedLink ? (
+                                <>
+                                  <Check className="h-3 w-3" style={{ color: activeTheme.accent }} />
+                                  Copied
+                                </>
+                              ) : (
+                                <>
+                                  <Link2 className="h-3 w-3" />
+                                  Share
+                                </>
+                              )}
                             </button>
                           </div>
                         </div>

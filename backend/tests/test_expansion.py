@@ -11,6 +11,7 @@ from app.analytics.tactical import (
     compute_best_xi,
     compute_match_story,
     compute_player_tactical_profile,
+    compute_scatter_explorer,
 )
 from app.analytics.team_analysis import analyze_team, list_analyzable_teams
 from app.core.database import Base
@@ -19,6 +20,7 @@ from app.models.entities import (
     Event,
     Match,
     Player,
+    PlayerMatchStat,
     PlayerSeasonSummary,
     Season,
     Shot,
@@ -179,7 +181,41 @@ def test_pass_sonar_match_story_and_best_xi(expansion_db):
     season = db.query(Season).first()
     match = db.query(Match).first()
 
-    # Add genuine coordinate passes + shot for Pass Sonar & Match Story
+    # Add genuine coordinate passes + shot + match appearances for Pass Sonar, xT, Network & Match Story
+    s1 = strikers[1]
+    for st_p in (s0, s1):
+        db.add(
+            PlayerMatchStat(
+                player_id=st_p.id,
+                match_id=match.id,
+                season_id=season.id,
+                team_name="Alpha United",
+                opponent_name="Beta Athletic",
+                venue="Home",
+                canonical_position="ST",
+                minutes=90,
+                goals=1 if st_p.id == s0.id else 0,
+                assists=0,
+                shots=2,
+                xg=0.42 if st_p.id == s0.id else 0.1,
+                xa=0.42 if st_p.id == s0.id else 0.0,
+                source="statsbomb_open_data",
+            )
+        )
+    db.add(
+        Event(
+            player_id=s1.id,
+            match_id=match.id,
+            season_id=season.id,
+            external_event_id="ev-s1-touch",
+            event_type="BallRecovery",
+            outcome="Complete",
+            minute=23,
+            norm_x=88.0,
+            norm_y=36.0,
+            source="statsbomb_open_data",
+        )
+    )
     db.add(
         Event(
             player_id=s0.id,
@@ -193,6 +229,30 @@ def test_pass_sonar_match_story_and_best_xi(expansion_db):
             norm_y=34.0,
             end_norm_x=92.0,
             end_norm_y=34.0,
+            qualifiers={
+                "progressive": True,
+                "cross": False,
+                "key_pass": True,
+                "assist": True,
+                "xa": 0.42,
+                "recipient_name": s1.full_name,
+            },
+            source="statsbomb_open_data",
+        )
+    )
+    db.add(
+        Event(
+            player_id=s0.id,
+            match_id=match.id,
+            season_id=season.id,
+            external_event_id="ev-carry-1",
+            event_type="ProgressiveCarry",
+            outcome="Complete",
+            minute=25,
+            norm_x=65.0,
+            norm_y=25.0,
+            end_norm_x=84.0,
+            end_norm_y=30.0,
             source="statsbomb_open_data",
         )
     )
@@ -227,12 +287,33 @@ def test_pass_sonar_match_story_and_best_xi(expansion_db):
     assert tact["zone_14_actions"] == 1
     assert len(tact["pass_sonar"]) == 12
     assert tact["pass_sonar"][0]["count"] == 1  # 0 deg straight forward
+    assert tact["expected_threat"]["xt_pass_added"] > 0
+    assert tact["expected_threat"]["xt_carry_added"] > 0
+    assert tact["expected_threat"]["xt_total_added"] > 0
+    assert len(tact["expected_threat"]["grid"]) >= 1
+    assert len(tact["chance_vectors"]) == 1
+    assert tact["chance_vectors"][0]["is_assist"] is True
 
     story = compute_match_story(db, match_id=match.id)
     assert story["home_xg"] == pytest.approx(0.42)
     assert len(story["shots"]) == 1
     assert any(pt["is_goal"] for pt in story["xg_race"] if "is_goal" in pt)
+    assert "passing_networks" in story
+    assert len(story["passing_networks"]["home"]["nodes"]) == 2
+    assert story["has_exact_pass_links"] is True
+    assert len(story["passing_networks"]["home"]["edges"]) == 1
 
     xi = compute_best_xi(db, competition_code="SB_9", formation="4-3-3", min_minutes=270)
     assert len(xi["lineup"]) == 11
     assert xi["formation"] == "4-3-3"
+
+    scatter = compute_scatter_explorer(
+        db,
+        position="ST",
+        x_metric="xg_per_90",
+        y_metric="xa_per_90",
+        min_minutes=270,
+    )
+    assert scatter["player_count"] == 14
+    assert scatter["median_x"] is not None
+    assert scatter["median_y"] is not None

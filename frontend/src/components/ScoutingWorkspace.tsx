@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { api } from "../api/client";
+import { ScatterWorkspace } from "./ScatterWorkspace";
 import type {
   CanonicalPosition,
   ScoutingRecommendResponse,
@@ -39,6 +40,7 @@ export function ScoutingWorkspace({
   competitionFilter,
   onCompetitionFilterChange,
 }: ScoutingWorkspaceProps) {
+  const [subView, setSubView] = useState<"recommender" | "scatter">("recommender");
   const [preset, setPreset] = useState<"all" | "outperformers" | "underrated" | "value">("outperformers");
   const [position, setPosition] = useState<string>("ALL");
   const [archetype, setArchetype] = useState<string>("");
@@ -112,7 +114,37 @@ export function ScoutingWorkspace({
             </div>
           )}
         </div>
+
+        {/* Sub-view Switcher: Recommender & Clusters vs 2D Moneyball Scatter */}
+        <div className="mt-4 inline-flex rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] p-0.5 text-xs">
+          <button
+            onClick={() => setSubView("recommender")}
+            className={`rounded px-3 py-1.5 font-medium transition-colors ${
+              subView === "recommender" ? "theme-accent-bg" : "text-zinc-400 hover:text-zinc-100"
+            }`}
+          >
+            Recommender & ML Clusters
+          </button>
+          <button
+            onClick={() => setSubView("scatter")}
+            className={`rounded px-3 py-1.5 font-medium transition-colors ${
+              subView === "scatter" ? "theme-accent-bg" : "text-zinc-400 hover:text-zinc-100"
+            }`}
+          >
+            2D Moneyball Scatter
+          </button>
+        </div>
       </section>
+
+      {subView === "scatter" ? (
+        <ScatterWorkspace
+          competitions={competitions}
+          competitionFilter={competitionFilter}
+          onCompetitionFilterChange={onCompetitionFilterChange}
+          onOpenPlayer={onOpenPlayer}
+        />
+      ) : (
+        <>
 
       {/* Filter & Preset Controls */}
       <div className="space-y-3 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-4">
@@ -354,6 +386,8 @@ export function ScoutingWorkspace({
             <div key={i}>• {n}</div>
           ))}
         </div>
+      )}
+        </>
       )}
     </div>
   );

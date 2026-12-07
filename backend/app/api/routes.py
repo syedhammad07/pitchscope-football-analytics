@@ -17,6 +17,7 @@ from app.analytics.tactical import (
     compute_best_xi,
     compute_match_story,
     compute_player_tactical_profile,
+    compute_scatter_explorer,
 )
 from app.analytics.team_analysis import analyze_team, list_analyzable_teams
 from app.core.database import get_db
@@ -232,17 +233,30 @@ def list_synced_competitions(db: Session = Depends(get_db)) -> list[dict[str, An
         .group_by(Competition.code, Competition.name, Competition.country, Season.start_year, Season.label)
         .order_by(desc(Season.start_year), Competition.name)
     ).all()
-    return [
-        {
-            "code": r[0],
-            "name": r[1],
-            "country": r[2],
-            "season_year": r[3],
-            "season_label": r[4],
-            "player_records": int(r[5]),
-        }
-        for r in rows
-    ]
+    # Group multi-season competitions into a single clean top-level entry (keeping all seasons accessible per player)
+    grouped: dict[str, dict[str, Any]] = {}
+    for code, name, country, s_year, s_label, cnt in rows:
+        if code not in grouped:
+            grouped[code] = {
+                "code": code,
+                "name": name,
+                "country": country,
+                "season_year": s_year,
+                "season_label": s_label,
+                "seasons": [s_label],
+                "player_records": int(cnt),
+            }
+        else:
+            grouped[code]["player_records"] += int(cnt)
+            if s_label not in grouped[code]["seasons"]:
+                grouped[code]["seasons"].append(s_label)
+    out: list[dict[str, Any]] = []
+    for item in grouped.values():
+        seasons = item.pop("seasons")
+        if len(seasons) > 1:
+            item["season_label"] = f"{seasons[-1]}–{seasons[0]} ({len(seasons)})"
+        out.append(item)
+    return out
 
 
 @router.get("/players/search", response_model=list[PlayerSearchResult])
@@ -1340,6 +1354,27 @@ def get_best_xi(
         competition_code=competition_code,
         formation=formation,
         min_minutes=min_minutes,
+    )
+
+
+@router.get("/analytics/scatter")
+def get_scatter_explorer(
+    position: str = Query("ALL", description="ALL | GK | CB | FB | CDM | CM | CAM | W | ST"),
+    competition_code: str | None = Query(None),
+    x_metric: str = Query("progressive_passes_per_90"),
+    y_metric: str = Query("progressive_carries_per_90"),
+    min_minutes: int = Query(270, ge=45, le=3000),
+    limit: int = Query(320, ge=10, le=500),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    return compute_scatter_explorer(
+        db,
+        position=position,
+        competition_code=competition_code,
+        x_metric=x_metric,
+        y_metric=y_metric,
+        min_minutes=min_minutes,
+        limit=limit,
     )
 
 
