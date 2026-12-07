@@ -1,0 +1,259 @@
+import { useState } from "react";
+import type { CompetitionTheme } from "../theme/competitionThemes";
+import type { PassSonarBin, TacticalProfileResponse } from "../types/api";
+
+interface PassSonarWidgetProps {
+  data: TacticalProfileResponse | null;
+  theme: CompetitionTheme;
+}
+
+const DIRECTION_LABELS: Record<number, string> = {
+  0: "FWD",
+  90: "RIGHT",
+  180: "BACK",
+  270: "LEFT",
+};
+
+function describeWedge(
+  cx: number,
+  cy: number,
+  radius: number,
+  startDeg: number,
+  endDeg: number
+): string {
+  // Orient 0 deg = UP (toward opponent goal) on the radial Pass Sonar
+  const toRad = (deg: number) => ((deg - 90) * Math.PI) / 180;
+  const x1 = cx + radius * Math.cos(toRad(startDeg));
+  const y1 = cy + radius * Math.sin(toRad(startDeg));
+  const x2 = cx + radius * Math.cos(toRad(endDeg));
+  const y2 = cy + radius * Math.sin(toRad(endDeg));
+  return `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radius.toFixed(2)} ${radius.toFixed(
+    2
+  )} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+}
+
+export function PassSonarWidget({ data, theme }: PassSonarWidgetProps) {
+  const [hoveredBin, setHoveredBin] = useState<PassSonarBin | null>(null);
+
+  if (!data || data.total_events === 0) {
+    return (
+      <div className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-5 text-xs text-zinc-500">
+        No coordinate-level pass or spatial zone events recorded for this season.
+      </div>
+    );
+  }
+
+  const cx = 110;
+  const cy = 110;
+  const maxR = 82;
+
+  return (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      {/* Left: 12-Sector Radial Pass Sonar */}
+      <div className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-5 lg:col-span-5">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <div className="font-mono-num text-[10px] uppercase tracking-widest text-zinc-500">
+              12-Sector Directional Pass Sonar
+            </div>
+            <p className="mt-0.5 text-[11px] text-zinc-400">
+              {data.passes_analyzed ?? 0} vector passes · Wedge radius = volume, opacity = completion %
+            </p>
+          </div>
+          <span className="rounded border border-white/10 bg-white/[0.03] px-2 py-0.5 font-mono-num text-[10px] text-zinc-400">
+            ↑ Attack
+          </span>
+        </div>
+
+        <div className="mt-4 flex flex-col items-center sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <svg
+            viewBox="0 0 220 220"
+            className="h-52 w-52 shrink-0 select-none"
+            role="img"
+            aria-label="Pass Sonar radial chart"
+          >
+            {/* Reference rings */}
+            {[0.25, 0.5, 0.75, 1].map((frac) => (
+              <circle
+                key={frac}
+                cx={cx}
+                cy={cy}
+                r={maxR * frac}
+                fill="none"
+                stroke="rgba(255,255,255,0.08)"
+                strokeDasharray={frac === 1 ? undefined : "2 3"}
+                strokeWidth={0.8}
+              />
+            ))}
+            {/* Cardinal axes */}
+            <line x1={cx} y1={cy - maxR} x2={cx} y2={cy + maxR} stroke="rgba(255,255,255,0.08)" strokeWidth={0.8} />
+            <line x1={cx - maxR} y1={cy} x2={cx + maxR} y2={cy} stroke="rgba(255,255,255,0.08)" strokeWidth={0.8} />
+
+            {/* 12 Directional Wedges */}
+            {data.pass_sonar.map((b) => {
+              if (b.count === 0) return null;
+              const r = 12 + b.norm_volume * (maxR - 12);
+              const startDeg = b.angle_deg - 13.5;
+              const endDeg = b.angle_deg + 13.5;
+              const comp = b.completion_pct ?? 75;
+              const opacity = Math.max(0.28, Math.min(0.95, comp / 100));
+              const isHover = hoveredBin?.bin === b.bin;
+              return (
+                <path
+                  key={b.bin}
+                  d={describeWedge(cx, cy, isHover ? Math.min(maxR + 3, r + 3) : r, startDeg, endDeg)}
+                  fill={comp >= 78 ? theme.accent : theme.secondary}
+                  fillOpacity={isHover ? 1 : opacity}
+                  stroke={isHover ? "#ffffff" : theme.canvas}
+                  strokeWidth={isHover ? 1.4 : 1}
+                  className="cursor-pointer transition-all"
+                  onMouseEnter={() => setHoveredBin(b)}
+                  onMouseLeave={() => setHoveredBin(null)}
+                />
+              );
+            })}
+
+            {/* Center hub */}
+            <circle cx={cx} cy={cy} r={10} fill={theme.canvas} stroke="rgba(255,255,255,0.22)" strokeWidth={1} />
+            <circle cx={cx} cy={cy} r={2.5} fill={theme.accent} />
+
+            {/* Cardinal labels */}
+            {Object.entries(DIRECTION_LABELS).map(([degStr, label]) => {
+              const deg = Number(degStr);
+              const rad = ((deg - 90) * Math.PI) / 180;
+              const lx = cx + (maxR + 15) * Math.cos(rad);
+              const ly = cy + (maxR + 15) * Math.sin(rad);
+              return (
+                <text
+                  key={deg}
+                  x={lx}
+                  y={ly + 3}
+                  textAnchor="middle"
+                  fill="#71717a"
+                  fontSize="8.5"
+                  fontFamily="IBM Plex Mono, monospace"
+                >
+                  {label}
+                </text>
+              );
+            })}
+          </svg>
+
+          {/* Interactive Sector Readout */}
+          <div className="mt-3 w-full space-y-2.5 sm:mt-0">
+            <div className="rounded-md border border-white/[0.08] bg-[var(--theme-canvas)]/70 p-3 text-xs">
+              <div className="font-mono-num text-[10px] uppercase tracking-wider text-zinc-500">
+                {hoveredBin ? `Sector ${hoveredBin.angle_deg}°` : "Hover Sector to Inspect"}
+              </div>
+              {hoveredBin ? (
+                <div className="mt-2 space-y-1.5 font-mono-num text-[11px]">
+                  <div className="flex justify-between">
+                    <span className="text-zinc-400">Volume</span>
+                    <span className="font-semibold text-zinc-100">{hoveredBin.count} passes</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-zinc-400">Completion</span>
+                    <span style={{ color: theme.accent }} className="font-semibold">
+                      {hoveredBin.completion_pct !== null ? `${hoveredBin.completion_pct}%` : "—"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-zinc-400">Avg Length</span>
+                    <span className="text-zinc-200">{hoveredBin.avg_length_m}m</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-1.5 text-[11px] leading-relaxed text-zinc-500">
+                  Each 30° wedge aggregates verified StatsBomb pass vectors relative to attacking direction (0° = vertical forward).
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between rounded-md border border-white/[0.07] bg-black/20 px-3 py-2 text-[11px]">
+              <span className="text-zinc-400">Zone 14 Entries</span>
+              <span className="font-mono-num font-semibold text-zinc-100">
+                {data.zone_14_actions}{" "}
+                <span className="text-zinc-500">({data.zone_14_share_pct ?? 0}%)</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Right: 5-Lane Tactical Pitch Control & Vertical Thirds */}
+      <div className="flex flex-col justify-between gap-5 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-5 lg:col-span-7">
+        {/* 5-Lane Width Breakdown */}
+        <div>
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="font-mono-num text-[10px] uppercase tracking-widest text-zinc-500">
+                5-Lane Positional Footprint (Pitch Width)
+              </div>
+              <p className="mt-0.5 text-[11px] text-zinc-400">
+                Action share across wing, half-space, and central tactical corridors
+              </p>
+            </div>
+            <span className="font-mono-num text-[11px] text-zinc-500">
+              {data.total_events} events
+            </span>
+          </div>
+
+          <div className="mt-4 space-y-2.5">
+            {data.lanes.map((lane) => {
+              const isHalfSpace = lane.lane.includes("Half-Space");
+              const isCentral = lane.lane.includes("Central");
+              return (
+                <div key={lane.lane} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-zinc-300">{lane.lane}</span>
+                    <span className="font-mono-num text-[11px] text-zinc-400">
+                      <strong className="text-zinc-100">{lane.share_pct.toFixed(1)}%</strong> ·{" "}
+                      {lane.count}
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{
+                        width: `${Math.max(2, lane.share_pct)}%`,
+                        backgroundColor: isHalfSpace
+                          ? theme.accent
+                          : isCentral
+                            ? theme.secondary
+                            : "rgba(244,244,245,0.45)",
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Pitch Thirds Breakdown */}
+        <div className="border-t border-white/[0.07] pt-4">
+          <div className="mb-2.5 font-mono-num text-[10px] uppercase tracking-widest text-zinc-500">
+            Pitch Thirds Activity Distribution
+          </div>
+          <div className="grid grid-cols-3 gap-2.5">
+            {data.thirds.map((t, idx) => (
+              <div
+                key={t.third}
+                className="rounded-md border border-white/[0.07] bg-[var(--theme-canvas)]/60 p-3"
+              >
+                <div className="text-[10px] text-zinc-500">{t.third}</div>
+                <div
+                  className="font-display font-mono-num mt-1 text-xl font-bold"
+                  style={{ color: idx === 2 ? theme.accent : "#f4f4f5" }}
+                >
+                  {t.share_pct.toFixed(1)}%
+                </div>
+                <div className="font-mono-num text-[10px] text-zinc-500">{t.count} actions</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

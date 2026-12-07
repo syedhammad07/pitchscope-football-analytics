@@ -192,6 +192,21 @@ export function PitchCanvas({
             <circle cx={PITCH_L / 2} cy={PITCH_W / 2} r={9.15} />
             <circle cx={PITCH_L / 2} cy={PITCH_W / 2} r={0.36} fill="rgba(255,255,255,0.38)" />
 
+            {/* Subtle Competition Center-Circle Watermark */}
+            <text
+              x={PITCH_L / 2}
+              y={PITCH_W / 2 + 5.2}
+              textAnchor="middle"
+              fill="rgba(255,255,255,0.065)"
+              stroke="none"
+              fontSize="2.8"
+              fontWeight="700"
+              letterSpacing="0.55"
+              fontFamily="Space Grotesk, sans-serif"
+            >
+              {theme.shortLabel}
+            </text>
+
             {/* Defending Box */}
             <rect x={0} y={(PITCH_W - 40.32) / 2} width={16.5} height={40.32} />
             <rect x={0} y={(PITCH_W - 18.32) / 2} width={5.5} height={18.32} />

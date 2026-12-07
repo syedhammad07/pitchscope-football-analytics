@@ -7,14 +7,21 @@ from sqlalchemy.pool import StaticPool
 
 from app.analytics.scouting import run_scouting_recommender
 from app.analytics.scouting_ml import build_position_feature_matrix, find_similar_players
+from app.analytics.tactical import (
+    compute_best_xi,
+    compute_match_story,
+    compute_player_tactical_profile,
+)
 from app.analytics.team_analysis import analyze_team, list_analyzable_teams
 from app.core.database import Base
 from app.models.entities import (
     Competition,
+    Event,
     Match,
     Player,
     PlayerSeasonSummary,
     Season,
+    Shot,
     Team,
 )
 
@@ -164,3 +171,68 @@ def test_scouting_recommender_and_team_analysis(expansion_db):
     assert ta["record"]["goals_for"] == 3
     assert len(ta["positional_depth"]) == 8
     assert len(ta["recruitment_gaps"]) >= 1
+
+
+def test_pass_sonar_match_story_and_best_xi(expansion_db):
+    db, _t1, strikers = expansion_db
+    s0 = strikers[0]
+    season = db.query(Season).first()
+    match = db.query(Match).first()
+
+    # Add genuine coordinate passes + shot for Pass Sonar & Match Story
+    db.add(
+        Event(
+            player_id=s0.id,
+            match_id=match.id,
+            season_id=season.id,
+            external_event_id="ev-pass-1",
+            event_type="Pass",
+            outcome="Complete",
+            minute=22,
+            norm_x=76.0,
+            norm_y=34.0,
+            end_norm_x=92.0,
+            end_norm_y=34.0,
+            source="statsbomb_open_data",
+        )
+    )
+    db.add(
+        Shot(
+            player_id=s0.id,
+            match_id=match.id,
+            season_id=season.id,
+            season_year=2023,
+            external_shot_id="sh-story-1",
+            external_match_id=match.external_match_id,
+            home_team="Alpha United",
+            away_team="Beta Athletic",
+            venue="Home",
+            opponent="Beta Athletic",
+            minute=30,
+            half="1st Half",
+            raw_x=0.9,
+            raw_y=0.5,
+            norm_x=94.5,
+            norm_y=34.0,
+            xg=0.42,
+            raw_outcome="Goal",
+            outcome="Goal",
+            source="statsbomb_open_data",
+        )
+    )
+    db.commit()
+
+    tact = compute_player_tactical_profile(db, player_id=s0.id, season_year=2023)
+    assert tact["passes_analyzed"] == 1
+    assert tact["zone_14_actions"] == 1
+    assert len(tact["pass_sonar"]) == 12
+    assert tact["pass_sonar"][0]["count"] == 1  # 0 deg straight forward
+
+    story = compute_match_story(db, match_id=match.id)
+    assert story["home_xg"] == pytest.approx(0.42)
+    assert len(story["shots"]) == 1
+    assert any(pt["is_goal"] for pt in story["xg_race"] if "is_goal" in pt)
+
+    xi = compute_best_xi(db, competition_code="SB_9", formation="4-3-3", min_minutes=270)
+    assert len(xi["lineup"]) == 11
+    assert xi["formation"] == "4-3-3"

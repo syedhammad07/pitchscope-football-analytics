@@ -698,3 +698,126 @@ export interface TeamAnalysisResponse {
     market_value_eur: number | null;
   }>;
 }
+
+// --- Tactical Intelligence: Pass Sonar, Match Story, Best XI & Persistent Watchlist ---
+export interface PassSonarBin {
+  bin: number;
+  angle_deg: number;
+  count: number;
+  norm_volume: number;
+  avg_length_m: number;
+  completion_pct: number | null;
+}
+
+export interface TacticalProfileResponse {
+  player_id: number;
+  player_name: string;
+  season_year: number;
+  total_events: number;
+  passes_analyzed?: number;
+  zone_14_actions: number;
+  zone_14_share_pct?: number;
+  pass_sonar: PassSonarBin[];
+  lanes: Array<{ lane: string; count: number; share_pct: number }>;
+  thirds: Array<{ third: string; count: number; share_pct: number }>;
+}
+
+export interface MatchStoryResponse {
+  match_id: number;
+  match_date: string | null;
+  competition_code: string | null;
+  home_team: string;
+  away_team: string;
+  home_goals: number | null;
+  away_goals: number | null;
+  home_xg: number;
+  away_xg: number;
+  home_shots: number;
+  away_shots: number;
+  xg_race: Array<{
+    minute: number;
+    home_xg: number;
+    away_xg: number;
+    event: string | null;
+    is_goal?: boolean;
+    team?: "Home" | "Away";
+  }>;
+  shots: Array<{
+    id: number;
+    player_id: number;
+    player_name: string;
+    team: "Home" | "Away";
+    team_name: string;
+    minute: number | null;
+    x: number;
+    y: number;
+    xg: number;
+    outcome: string;
+    shot_type: string | null;
+    situation: string | null;
+  }>;
+  top_performers: Array<{
+    player_id: number;
+    player_name: string;
+    team_name: string | null;
+    venue: string | null;
+    position: string | null;
+    minutes: number | null;
+    goals: number;
+    assists: number;
+    xg: number;
+    xa: number;
+    progressive_actions: number;
+    defensive_actions: number;
+    impact_score: number;
+  }>;
+}
+
+export interface BestXIPlayerSlot {
+  slot: string;
+  position: CanonicalPosition;
+  x: number;
+  y: number;
+  player_id: number | null;
+  player_name: string;
+  team_name: string | null;
+  competition_code: string | null;
+  competition_name: string | null;
+  season_label: string | null;
+  minutes: number;
+  goals: number;
+  assists: number;
+  xg: number;
+  xa: number;
+  composite_percentile: number | null;
+  archetype: string | null;
+}
+
+export interface BestXIResponse {
+  competition_code: string;
+  competition_name: string;
+  formation: string;
+  available_formations: string[];
+  min_minutes: number;
+  avg_composite_percentile: number | null;
+  total_goals: number;
+  total_assists: number;
+  total_xg: number;
+  total_xa: number;
+  lineup: BestXIPlayerSlot[];
+}
+
+export interface WatchlistItem {
+  id: number;
+  player_id: number;
+  player_name: string;
+  position: CanonicalPosition | null;
+  team_name: string | null;
+  competition_code: string | null;
+  competition_name: string | null;
+  minutes: number | null;
+  goals: number | null;
+  tag: string;
+  note: string | null;
+  updated_at: string | null;
+}

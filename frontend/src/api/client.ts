@@ -1,10 +1,12 @@
 import type {
+  BestXIResponse,
   ComparisonResponse,
   DataQualityResponse,
   ExpectationsResponse,
   FinancialResponse,
   FormPeakResponse,
   MatchLogItem,
+  MatchStoryResponse,
   PlayerEventsResponse,
   PlayerProfileResponse,
   PlayerReportResponse,
@@ -15,14 +17,16 @@ import type {
   ShotmapResponse,
   SimilarPlayersResponse,
   SyncedCompetitionItem,
+  TacticalProfileResponse,
   TeamAnalysisResponse,
   TeamListItem,
+  WatchlistItem,
 } from "../types/api";
 
 async function fetchJson<T>(
   path: string,
   params?: Record<string, string | number | boolean | undefined | null>,
-  method: "GET" | "POST" = "GET"
+  method: "GET" | "POST" | "DELETE" = "GET"
 ): Promise<T> {
   const url = new URL(path, window.location.origin);
   if (params) {
@@ -158,4 +162,30 @@ export const api = {
     fetchJson<TeamAnalysisResponse>(`/api/teams/${teamId}/analysis`, {
       season_year: seasonYear,
     }),
+
+  getTacticalProfile: (playerId: number, seasonYear: number) =>
+    fetchJson<TacticalProfileResponse>(`/api/players/${playerId}/seasons/${seasonYear}/tactical`),
+
+  getMatchStory: (matchId: number) =>
+    fetchJson<MatchStoryResponse>(`/api/matches/${matchId}/story`),
+
+  getBestXI: (params: { competition_code?: string; formation?: string; min_minutes?: number }) =>
+    fetchJson<BestXIResponse>("/api/best-xi", params),
+
+  listWatchlist: () => fetchJson<WatchlistItem[]>("/api/watchlist"),
+
+  addToWatchlist: (params: {
+    player_id: number;
+    tag?: string;
+    note?: string;
+    competition_code?: string;
+  }) =>
+    fetchJson<Record<string, unknown>>("/api/watchlist", params, "POST"),
+
+  removeFromWatchlist: (playerId: number) =>
+    fetchJson<{ removed: boolean; player_id: number }>(
+      `/api/watchlist/${playerId}`,
+      undefined,
+      "DELETE"
+    ),
 };

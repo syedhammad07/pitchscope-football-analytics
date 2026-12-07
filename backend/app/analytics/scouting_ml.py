@@ -1,3 +1,4 @@
+import time
 from typing import Any
 
 import numpy as np
@@ -13,6 +14,14 @@ from app.analytics.expectations import (
 )
 from app.models.entities import Competition, MarketValue, Player, PlayerSeasonSummary, Season
 from app.providers.base import CANONICAL_POSITIONS
+
+# Short in-memory TTL cache for heavy positional clustering matrices (keyed by DB URL so tests stay isolated)
+_MATRIX_CACHE: dict[tuple[str, str, int, str | None], tuple[float, dict[str, Any]]] = {}
+_MATRIX_CACHE_TTL_SEC = 90.0
+
+
+def invalidate_ml_cache() -> None:
+    _MATRIX_CACHE.clear()
 
 
 def _silhouette_score(X: np.ndarray, labels: np.ndarray) -> float | None:
@@ -134,6 +143,13 @@ def build_position_feature_matrix(
     pos = position.upper()
     if pos not in POSITION_EVALUATION_SPECS:
         raise ValueError(f"Unsupported canonical position '{position}'.")
+
+    db_url = str(db.bind.url) if db.bind is not None else "unknown"
+    cache_key = (db_url, pos, min_minutes, competition_code)
+    if ":memory:" not in db_url:
+        hit = _MATRIX_CACHE.get(cache_key)
+        if hit and (time.monotonic() - hit[0]) < _MATRIX_CACHE_TTL_SEC:
+            return hit[1]
 
     specs = POSITION_EVALUATION_SPECS[pos]
     keys = [s.key for s in specs]
@@ -318,7 +334,7 @@ def build_position_feature_matrix(
         )
 
     players_out.sort(key=lambda x: x["composite_percentile"], reverse=True)
-    return {
+    result = {
         "position": pos,
         "position_label": CANONICAL_POSITIONS[pos],
         "player_count": n,
@@ -332,6 +348,9 @@ def build_position_feature_matrix(
         "players": players_out,
         "keys": keys,
     }
+    if ":memory:" not in db_url:
+        _MATRIX_CACHE[cache_key] = (time.monotonic(), result)
+    return result
 
 
 def find_similar_players(

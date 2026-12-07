@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, Search, SlidersHorizontal } from "lucide-react";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { ArrowUpRight, Bookmark, Download, Search, SlidersHorizontal } from "lucide-react";
 import { api } from "./api/client";
 import { CommandPalette } from "./components/CommandPalette";
 import { ComparePanel } from "./components/ComparePanel";
@@ -7,11 +7,12 @@ import { ExpectationsPanel } from "./components/ExpectationsPanel";
 import { FinancialPanel } from "./components/FinancialPanel";
 import { FormPeakPanel } from "./components/FormPeakPanel";
 import { MatchLogTable } from "./components/MatchLogTable";
+import { MatchStoryModal } from "./components/MatchStoryModal";
+import { PassSonarWidget } from "./components/PassSonarWidget";
 import { PitchCanvas } from "./components/PitchCanvas";
 import { PositionMetricsGrid, ShotOutcomeBar } from "./components/PositionMetricsGrid";
-import { ReportPanel } from "./components/ReportPanel";
-import { ScoutingWorkspace } from "./components/ScoutingWorkspace";
-import { TeamWorkspace } from "./components/TeamWorkspace";
+import { ScoutingCardModal } from "./components/ScoutingCardModal";
+import { WatchlistDrawer } from "./components/WatchlistDrawer";
 import {
   COMPETITION_ORDER,
   applyCompetitionThemeToRoot,
@@ -32,10 +33,26 @@ import type {
   ShootingHeatmapResponse,
   ShotmapResponse,
   SyncedCompetitionItem,
+  TacticalProfileResponse,
+  WatchlistItem,
 } from "./types/api";
 import { POSITION_LABELS } from "./types/api";
+import { ordinal } from "./utils/format";
 
-type WorkspaceMode = "player" | "scouting" | "teams";
+const BestXIWorkspace = lazy(() =>
+  import("./components/BestXIWorkspace").then((m) => ({ default: m.BestXIWorkspace }))
+);
+const ReportPanel = lazy(() =>
+  import("./components/ReportPanel").then((m) => ({ default: m.ReportPanel }))
+);
+const ScoutingWorkspace = lazy(() =>
+  import("./components/ScoutingWorkspace").then((m) => ({ default: m.ScoutingWorkspace }))
+);
+const TeamWorkspace = lazy(() =>
+  import("./components/TeamWorkspace").then((m) => ({ default: m.TeamWorkspace }))
+);
+
+type WorkspaceMode = "player" | "bestxi" | "scouting" | "teams";
 type TabKey =
   | "overview"
   | "shots"
@@ -171,12 +188,20 @@ export default function App() {
   const [zoomHalf, setZoomHalf] = useState<boolean>(true);
   const [eventTypeFilter, setEventTypeFilter] = useState<string>("");
 
+  // Tactical Intelligence, Watchlist & Broadcast Export state
+  const [tacticalProfile, setTacticalProfile] = useState<TacticalProfileResponse | null>(null);
+  const [storyMatchId, setStoryMatchId] = useState<number | null>(null);
+  const [watchlist, setWatchlist] = useState<WatchlistItem[]>([]);
+  const [watchlistOpen, setWatchlistOpen] = useState(false);
+  const [cardModalOpen, setCardModalOpen] = useState(false);
+  const [compareSeedIds, setCompareSeedIds] = useState<number[] | undefined>(undefined);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Compute live broadcast theme from current workspace, league filter, player competition, or team
   const activeTheme = useMemo(() => {
-    if (workspace === "scouting") {
+    if (workspace === "scouting" || workspace === "bestxi") {
       return resolveCompetitionTheme(leagueFilter || null);
     }
     if (workspace === "teams") {
@@ -214,6 +239,7 @@ export default function App() {
   useEffect(() => {
     api.health().then((h) => setHealthCounts(h.counts)).catch(() => {});
     api.getDataQuality().then(setDataQuality).catch(() => {});
+    api.listWatchlist().then(setWatchlist).catch(() => {});
     api
       .listCompetitions()
       .then((list) => {
@@ -295,6 +321,8 @@ export default function App() {
     setError(null);
     setPositionOverride("");
     setSelectedMatchId(null);
+    setSelectedSeason(null);
+    setSelectedCompCode("");
     setReport(null);
     api
       .getPlayerProfile(selectedPlayerId)
@@ -416,7 +444,7 @@ export default function App() {
     selectedMatchId,
   ]);
 
-  // Load spatial events
+  // Load spatial events & tactical Pass Sonar profile
   useEffect(() => {
     if (selectedPlayerId === null || selectedSeason === null) return;
     api
@@ -427,7 +455,48 @@ export default function App() {
       )
       .then(setEventsData)
       .catch(() => {});
+    api
+      .getTacticalProfile(selectedPlayerId, selectedSeason)
+      .then(setTacticalProfile)
+      .catch(() => setTacticalProfile(null));
   }, [selectedPlayerId, selectedSeason, activeTab, eventTypeFilter]);
+
+  const isPlayerBookmarked = useMemo(
+    () =>
+      selectedPlayerId !== null && watchlist.some((item) => item.player_id === selectedPlayerId),
+    [watchlist, selectedPlayerId]
+  );
+
+  const handleToggleWatchlist = async () => {
+    if (selectedPlayerId === null) return;
+    try {
+      if (isPlayerBookmarked) {
+        await api.removeFromWatchlist(selectedPlayerId);
+      } else {
+        await api.addToWatchlist({
+          player_id: selectedPlayerId,
+          tag: "Priority Target",
+          competition_code: selectedCompCode || dashboard?.competition_code || undefined,
+        });
+      }
+      const fresh = await api.listWatchlist();
+      setWatchlist(fresh);
+    } catch (err) {
+      setError(String(err));
+    }
+  };
+
+  const handleUpdateWatchlistItem = async (playerId: number, tag: string, note: string) => {
+    await api.addToWatchlist({ player_id: playerId, tag, note });
+    const fresh = await api.listWatchlist();
+    setWatchlist(fresh);
+  };
+
+  const handleRemoveWatchlistItem = async (playerId: number) => {
+    await api.removeFromWatchlist(playerId);
+    const fresh = await api.listWatchlist();
+    setWatchlist(fresh);
+  };
 
   const handleSyncTransfermarkt = async (force = false) => {
     if (selectedPlayerId === null) return;
@@ -497,6 +566,52 @@ export default function App() {
         }}
       />
 
+      <WatchlistDrawer
+        open={watchlistOpen}
+        onClose={() => setWatchlistOpen(false)}
+        items={watchlist}
+        onRemove={handleRemoveWatchlistItem}
+        onUpdate={handleUpdateWatchlistItem}
+        onOpenPlayer={(pid, compCode) => {
+          setPreferredCompCode(compCode ?? null);
+          setSelectedPlayerId(pid);
+          setWorkspace("player");
+          setActiveTab("overview");
+        }}
+        onComparePlayers={(ids) => {
+          if (ids.length >= 2) {
+            setCompareSeedIds(ids);
+            setSelectedPlayerId(ids[0]);
+            setWorkspace("player");
+            setActiveTab("compare");
+          }
+        }}
+      />
+
+      <MatchStoryModal
+        matchId={storyMatchId}
+        onClose={() => setStoryMatchId(null)}
+        onOpenPlayer={(pid) => {
+          setPreferredCompCode(null);
+          setSelectedPlayerId(pid);
+          setWorkspace("player");
+          setActiveTab("overview");
+        }}
+        theme={activeTheme}
+      />
+
+      {profile && dashboard && (
+        <ScoutingCardModal
+          open={cardModalOpen}
+          onClose={() => setCardModalOpen(false)}
+          profile={profile}
+          dashboard={dashboard}
+          expectations={expectations}
+          shots={shotmap?.shots ?? []}
+          theme={activeTheme}
+        />
+      )}
+
       {/* Quiet Chrome Top Command Bar */}
       <header className="sticky top-0 z-30 border-b border-[var(--theme-border)] bg-[var(--theme-canvas)]/90 backdrop-blur-md transition-colors duration-300">
         <div className="mx-auto flex h-13 max-w-[1400px] items-center justify-between gap-3 px-4 sm:px-6">
@@ -515,6 +630,7 @@ export default function App() {
               {(
                 [
                   ["player", "Player"],
+                  ["bestxi", "Best XI"],
                   ["scouting", "Scouting & ML"],
                   ["teams", "Teams"],
                 ] as Array<[WorkspaceMode, string]>
@@ -549,50 +665,69 @@ export default function App() {
             </kbd>
           </button>
 
-          {workspace === "player" && (
-            <div className="hidden shrink-0 items-center gap-2 lg:flex">
-              {seasonOptions.length > 0 && (
-                <select
-                  value={`${selectedSeason ?? ""}::${selectedCompCode}`}
-                  onChange={(e) => {
-                    const [yr, comp] = e.target.value.split("::");
-                    setSelectedSeason(Number(yr));
-                    setSelectedCompCode(comp || "");
-                  }}
-                  aria-label="Season selector"
-                  className="max-w-[175px] truncate rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] px-2.5 py-1 font-mono-num text-[11px] text-zinc-200 outline-none focus:border-white/30"
-                >
-                  {seasonOptions.map((s) => (
-                    <option
-                      key={`${s.season_year}::${s.competition_code}`}
-                      value={`${s.season_year}::${s.competition_code}`}
-                      className="bg-[#111114]"
-                    >
-                      {s.season_label} · {s.competition_name}
+          <div className="flex shrink-0 items-center gap-2">
+            {workspace === "player" && (
+              <div className="hidden shrink-0 items-center gap-2 lg:flex">
+                {seasonOptions.length > 0 && (
+                  <select
+                    value={`${selectedSeason ?? ""}::${selectedCompCode}`}
+                    onChange={(e) => {
+                      const [yr, comp] = e.target.value.split("::");
+                      setSelectedSeason(Number(yr));
+                      setSelectedCompCode(comp || "");
+                    }}
+                    aria-label="Season selector"
+                    className="max-w-[175px] truncate rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] px-2.5 py-1 font-mono-num text-[11px] text-zinc-200 outline-none focus:border-white/30"
+                  >
+                    {seasonOptions.map((s) => (
+                      <option
+                        key={`${s.season_year}::${s.competition_code}`}
+                        value={`${s.season_year}::${s.competition_code}`}
+                        className="bg-[#111114]"
+                      >
+                        {s.season_label} · {s.competition_name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <div className="flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] px-2 py-1">
+                  <SlidersHorizontal className="h-3 w-3 shrink-0 text-zinc-500" />
+                  <select
+                    value={positionOverride}
+                    onChange={(e) => setPositionOverride(e.target.value)}
+                    aria-label="Evaluate as position"
+                    className="max-w-[105px] truncate bg-transparent font-mono-num text-[11px] text-zinc-200 outline-none"
+                  >
+                    <option value="" className="bg-[#111114]">
+                      Role: {dashboard?.position_evaluated ?? profile?.primary_position ?? "Auto"}
                     </option>
-                  ))}
-                </select>
-              )}
-              <div className="flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] px-2 py-1">
-                <SlidersHorizontal className="h-3 w-3 shrink-0 text-zinc-500" />
-                <select
-                  value={positionOverride}
-                  onChange={(e) => setPositionOverride(e.target.value)}
-                  aria-label="Evaluate as position"
-                  className="max-w-[105px] truncate bg-transparent font-mono-num text-[11px] text-zinc-200 outline-none"
-                >
-                  <option value="" className="bg-[#111114]">
-                    Role: {dashboard?.position_evaluated ?? profile?.primary_position ?? "Auto"}
-                  </option>
-                  {ALL_POSITIONS.map((p) => (
-                    <option key={p} value={p} className="bg-[#111114]">
-                      {p} · {POSITION_LABELS[p]}
-                    </option>
-                  ))}
-                </select>
+                    {ALL_POSITIONS.map((p) => (
+                      <option key={p} value={p} className="bg-[#111114]">
+                        {p} · {POSITION_LABELS[p]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-            </div>
-          )}
+            )}
+
+            <button
+              onClick={() => setWatchlistOpen(true)}
+              aria-label="Open scouting watchlist"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--theme-border)] bg-[var(--theme-surface)] px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-white/25 hover:text-white"
+            >
+              <Bookmark className="h-3.5 w-3.5" style={{ color: activeTheme.accent }} />
+              <span className="hidden sm:inline">Watchlist</span>
+              {watchlist.length > 0 && (
+                <span
+                  className="rounded px-1.5 py-0.2 font-mono-num text-[10px] font-bold"
+                  style={{ backgroundColor: activeTheme.accent, color: activeTheme.accentInk }}
+                >
+                  {watchlist.length}
+                </span>
+              )}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -706,31 +841,70 @@ export default function App() {
       {/* Main Editorial Workspace with Subtle Competition Ambient Glow */}
       <div className="theme-ambient-header">
         <main className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6">
+          {workspace === "bestxi" && (
+            <Suspense
+              fallback={
+                <div className="py-20 text-center font-mono-num text-xs text-zinc-500">
+                  LOADING BEST XI ENGINE...
+                </div>
+              }
+            >
+              <BestXIWorkspace
+                competitions={competitions}
+                competitionFilter={leagueFilter}
+                onCompetitionFilterChange={setLeagueFilter}
+                onOpenPlayer={(pid, compCode) => {
+                  setPreferredCompCode(compCode ?? null);
+                  setSelectedPlayerId(pid);
+                  setWorkspace("player");
+                  setActiveTab("overview");
+                }}
+                theme={activeTheme}
+              />
+            </Suspense>
+          )}
+
           {workspace === "scouting" && (
-            <ScoutingWorkspace
-              competitions={competitions}
-              competitionFilter={leagueFilter}
-              onCompetitionFilterChange={setLeagueFilter}
-              onOpenPlayer={(pid, compCode) => {
-                setPreferredCompCode(compCode ?? null);
-                setSelectedPlayerId(pid);
-                setWorkspace("player");
-                setActiveTab("overview");
-              }}
-            />
+            <Suspense
+              fallback={
+                <div className="py-20 text-center font-mono-num text-xs text-zinc-500">
+                  LOADING SCOUTING ENGINE...
+                </div>
+              }
+            >
+              <ScoutingWorkspace
+                competitions={competitions}
+                competitionFilter={leagueFilter}
+                onCompetitionFilterChange={setLeagueFilter}
+                onOpenPlayer={(pid, compCode) => {
+                  setPreferredCompCode(compCode ?? null);
+                  setSelectedPlayerId(pid);
+                  setWorkspace("player");
+                  setActiveTab("overview");
+                }}
+              />
+            </Suspense>
           )}
 
           {workspace === "teams" && (
-            <TeamWorkspace
-              competitionFilter={leagueFilter}
-              onActiveCompetitionChange={(code, name) => setTeamThemeComp({ code, name })}
-              onOpenPlayer={(pid, compCode) => {
-                setPreferredCompCode(compCode ?? null);
-                setSelectedPlayerId(pid);
-                setWorkspace("player");
-                setActiveTab("overview");
-              }}
-            />
+            <Suspense
+              fallback={
+                <div className="py-20 text-center font-mono-num text-xs text-zinc-500">
+                  LOADING TEAM ANALYSIS...
+                </div>
+              }
+            >
+              <TeamWorkspace
+                competitionFilter={leagueFilter}
+                onActiveCompetitionChange={(code, name) => setTeamThemeComp({ code, name })}
+                onOpenPlayer={(pid, compCode) => {
+                  setPreferredCompCode(compCode ?? null);
+                  setSelectedPlayerId(pid);
+                  setWorkspace("player");
+                  setActiveTab("overview");
+                }}
+              />
+            </Suspense>
           )}
 
           {workspace === "player" && (
@@ -773,14 +947,39 @@ export default function App() {
                             <span className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono-num text-[10px] text-zinc-300">
                               {expectations.classification}
                               {expectations.composite_percentile !== null
-                                ? ` · ${expectations.composite_percentile.toFixed(0)}th pct`
+                                ? ` · ${ordinal(expectations.composite_percentile)} pct`
                                 : ""}
                             </span>
                           )}
                         </div>
-                        <h1 className="font-display mt-1.5 text-3xl font-bold text-zinc-50 sm:text-4xl">
-                          {profile.full_name}
-                        </h1>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-3">
+                          <h1 className="font-display text-3xl font-bold text-zinc-50 sm:text-4xl">
+                            {profile.full_name}
+                          </h1>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              onClick={handleToggleWatchlist}
+                              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                                isPlayerBookmarked
+                                  ? "theme-accent-pill"
+                                  : "border-white/10 bg-white/[0.03] text-zinc-300 hover:border-white/25 hover:text-white"
+                              }`}
+                            >
+                              <Bookmark
+                                className="h-3 w-3"
+                                fill={isPlayerBookmarked ? "currentColor" : "none"}
+                              />
+                              {isPlayerBookmarked ? "Shortlisted" : "Save"}
+                            </button>
+                            <button
+                              onClick={() => setCardModalOpen(true)}
+                              className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition-colors hover:border-white/25 hover:text-white"
+                            >
+                              <Download className="h-3 w-3" />
+                              Export Card
+                            </button>
+                          </div>
+                        </div>
                         <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
                           <span className="font-medium text-zinc-200">
                             {dashboard.team_name ?? profile.current_team}
@@ -837,6 +1036,7 @@ export default function App() {
                             onClick={() => {
                               setSelectedSeason(s.season_year);
                               setSelectedCompCode(s.competition_code);
+                              setLeagueFilter("");
                             }}
                             style={
                               isActive
@@ -1217,6 +1417,7 @@ export default function App() {
                     zoomHalf={false}
                     theme={activeTheme}
                   />
+                  <PassSonarWidget data={tacticalProfile} theme={activeTheme} />
                 </div>
               )}
 
@@ -1253,12 +1454,21 @@ export default function App() {
                   primaryPlayerId={selectedPlayerId}
                   primaryPosition={dashboard?.position_evaluated ?? profile?.primary_position ?? null}
                   competitions={competitions}
+                  initialCompareIds={compareSeedIds}
                 />
               )}
 
               {/* TAB 8: REPORT */}
               {activeTab === "report" && (
-                <ReportPanel report={report} loading={loadingReport} onRegenerate={loadReport} />
+                <Suspense
+                  fallback={
+                    <div className="py-16 text-center font-mono-num text-xs text-zinc-500">
+                      LOADING REPORT GENERATOR...
+                    </div>
+                  }
+                >
+                  <ReportPanel report={report} loading={loadingReport} onRegenerate={loadReport} />
+                </Suspense>
               )}
 
               {/* TAB 9: MATCH LOG */}
@@ -1270,6 +1480,7 @@ export default function App() {
                     setSelectedMatchId(mid);
                     if (mid !== null) setActiveTab("shots");
                   }}
+                  onOpenMatchStory={(mid) => setStoryMatchId(mid)}
                 />
               )}
 

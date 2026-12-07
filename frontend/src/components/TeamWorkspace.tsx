@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { api } from "../api/client";
 import type { TeamAnalysisResponse, TeamListItem } from "../types/api";
+import { ordinal } from "../utils/format";
 
 interface TeamWorkspaceProps {
   onOpenPlayer: (playerId: number, compCode?: string | null) => void;
@@ -337,7 +338,7 @@ export function TeamWorkspace({
                         {p.xg.toFixed(1)} / {p.xa.toFixed(1)}
                       </td>
                       <td className="font-mono-num px-4 py-2.5 text-right font-semibold text-[var(--theme-accent)]">
-                        {p.composite_percentile !== null ? `${p.composite_percentile.toFixed(0)}th` : "—"}
+                        {p.composite_percentile !== null ? ordinal(p.composite_percentile) : "—"}
                       </td>
                     </tr>
                   ))}

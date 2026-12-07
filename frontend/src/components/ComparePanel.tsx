@@ -18,6 +18,7 @@ import type {
   SimilarPlayersResponse,
   SyncedCompetitionItem,
 } from "../types/api";
+import { ordinal } from "../utils/format";
 
 const SERIES_COLORS = ["var(--theme-accent)", "#38bdf8", "#fb7185", "#a78bfa"];
 
@@ -31,14 +32,20 @@ interface ComparePanelProps {
   primaryPlayerId: number;
   primaryPosition: CanonicalPosition | null;
   competitions?: SyncedCompetitionItem[];
+  initialCompareIds?: number[];
 }
 
 export function ComparePanel({
   primaryPlayerId,
   primaryPosition,
   competitions = [],
+  initialCompareIds,
 }: ComparePanelProps) {
-  const [compareIds, setCompareIds] = useState<number[]>([primaryPlayerId]);
+  const [compareIds, setCompareIds] = useState<number[]>(
+    initialCompareIds && initialCompareIds.length >= 2
+      ? initialCompareIds.slice(0, 4)
+      : [primaryPlayerId]
+  );
   const [query, setQuery] = useState("");
   const [leagueFilter, setLeagueFilter] = useState("");
   const [suggestions, setSuggestions] = useState<PlayerSearchResult[]>([]);
@@ -54,9 +61,17 @@ export function ComparePanel({
       .catch(() => setSimilarData(null));
   }, [primaryPlayerId, primaryPosition]);
 
+  // Sync external shortlist comparison requests when supplied
+  useEffect(() => {
+    if (initialCompareIds && initialCompareIds.length >= 2) {
+      setCompareIds(initialCompareIds.slice(0, 4));
+    }
+  }, [initialCompareIds]);
+
   // Keep primary player synced & auto-suggest a top same-position peer on first open
   useEffect(() => {
     setCompareIds((prev) => {
+      if (prev.includes(primaryPlayerId)) return prev;
       const rest = prev.filter((id) => id !== primaryPlayerId);
       return [primaryPlayerId, ...rest].slice(0, 4);
     });
@@ -294,7 +309,7 @@ export function ComparePanel({
                     {
                       label: "Composite Percentile",
                       render: (p: ComparisonResponse["players"][0]) =>
-                        p.composite_percentile !== null ? `${p.composite_percentile.toFixed(1)}th` : "—",
+                        p.composite_percentile !== null ? ordinal(p.composite_percentile) : "—",
                     },
                     {
                       label: "Expectations",
@@ -399,7 +414,7 @@ export function ComparePanel({
                   </div>
                   <div className="mt-2 flex items-center justify-between font-mono-num text-[10px] text-zinc-400">
                     <span>{sp.archetype}</span>
-                    <span>{sp.composite_percentile.toFixed(0)}th</span>
+                    <span>{ordinal(sp.composite_percentile)}</span>
                   </div>
                   {sp.shared_traits.length > 0 && (
                     <div className="mt-1.5 truncate text-[10px] text-zinc-500">

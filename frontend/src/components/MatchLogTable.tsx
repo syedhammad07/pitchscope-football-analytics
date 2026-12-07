@@ -1,3 +1,4 @@
+import { Activity } from "lucide-react";
 import {
   Bar,
   CartesianGrid,
@@ -14,12 +15,14 @@ interface MatchLogTableProps {
   matches: MatchLogItem[];
   selectedMatchId: number | null;
   onSelectMatch: (matchId: number | null) => void;
+  onOpenMatchStory?: (matchId: number) => void;
 }
 
 export function MatchLogTable({
   matches,
   selectedMatchId,
   onSelectMatch,
+  onOpenMatchStory,
 }: MatchLogTableProps) {
   const chartData = [...matches]
     .reverse()
@@ -115,7 +118,8 @@ export function MatchLogTable({
                 <th className="px-3 py-2.5 text-right">Sh</th>
                 <th className="px-3 py-2.5 text-right">KP</th>
                 <th className="px-3 py-2.5 text-right">xG</th>
-                <th className="px-4 py-2.5 text-right">xA</th>
+                <th className="px-3 py-2.5 text-right">xA</th>
+                {onOpenMatchStory && <th className="px-4 py-2.5 text-right">Telemetry</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.05]">
@@ -166,9 +170,23 @@ export function MatchLogTable({
                     <td className="font-mono-num px-3 py-2.5 text-right text-zinc-200">
                       {m.xg !== null ? m.xg.toFixed(2) : "—"}
                     </td>
-                    <td className="font-mono-num px-4 py-2.5 text-right text-zinc-300">
+                    <td className="font-mono-num px-3 py-2.5 text-right text-zinc-300">
                       {m.xa !== null ? m.xa.toFixed(2) : "—"}
                     </td>
+                    {onOpenMatchStory && (
+                      <td className="px-4 py-2.5 text-right">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenMatchStory(m.match_id);
+                          }}
+                          className="inline-flex items-center gap-1 rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono-num text-[10px] font-medium text-zinc-300 hover:border-[var(--theme-accent-border)] hover:text-[var(--theme-accent)]"
+                        >
+                          <Activity className="h-3 w-3" />
+                          Story
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 );
               })}

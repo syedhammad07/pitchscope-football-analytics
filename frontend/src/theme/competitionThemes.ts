@@ -274,6 +274,7 @@ export const COMPETITION_ORDER = [
   "SB_9",   // 1. Bundesliga
   "SB_12",  // Serie A
   "SB_7",   // Ligue 1
+  "SB_16",  // UEFA Champions League
   "SB_55",  // UEFA Euro 2024
   "SB_43",  // FIFA World Cup 2022
   "SB_223", // Copa América 2024

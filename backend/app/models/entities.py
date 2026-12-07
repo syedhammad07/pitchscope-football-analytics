@@ -358,3 +358,18 @@ class PlayerReport(Base):
     generator: Mapped[str] = mapped_column(String(32))  # "deterministic" | "llm:<provider>"
     report_json: Mapped[dict[str, Any]] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class WatchlistEntry(Base):
+    """Persistent scouting shortlist / watchlist entries with scout notes & tags."""
+
+    __tablename__ = "watchlist_entries"
+    __table_args__ = (UniqueConstraint("player_id", name="uq_watchlist_player"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id"), index=True)
+    tag: Mapped[str] = mapped_column(String(32), default="Priority Target")
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    competition_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)

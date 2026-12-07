@@ -8,22 +8,7 @@ import {
   Tooltip,
 } from "recharts";
 import type { ExpectationsResponse } from "../types/api";
-
-function ordinal(n: number): string {
-  const r = Math.round(n);
-  const mod100 = r % 100;
-  if (mod100 >= 11 && mod100 <= 13) return `${r}th`;
-  switch (r % 10) {
-    case 1:
-      return `${r}st`;
-    case 2:
-      return `${r}nd`;
-    case 3:
-      return `${r}rd`;
-    default:
-      return `${r}th`;
-  }
-}
+import { ordinal } from "../utils/format";
 
 export function ExpectationsPanel({ data }: { data: ExpectationsResponse }) {
   const badgeColor =
@@ -241,7 +226,7 @@ export function ExpectationsPanel({ data }: { data: ExpectationsResponse }) {
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-zinc-100">{s.metric}</span>
                     <span className="font-mono-num font-semibold text-[var(--theme-accent)]">
-                      {s.percentile.toFixed(0)}th pct
+                      {ordinal(s.percentile)} pct
                     </span>
                   </div>
                   <p className="mt-1 text-[11px] text-zinc-400">{s.evidence}</p>
@@ -266,7 +251,7 @@ export function ExpectationsPanel({ data }: { data: ExpectationsResponse }) {
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-zinc-100">{w.metric}</span>
                     <span className="font-mono-num font-semibold text-[#fb7185]">
-                      {w.percentile.toFixed(0)}th pct
+                      {ordinal(w.percentile)} pct
                     </span>
                   </div>
                   <p className="mt-1 text-[11px] text-zinc-400">{w.evidence}</p>

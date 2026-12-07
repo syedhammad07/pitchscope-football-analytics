@@ -13,6 +13,11 @@ from app.analytics.form_peak import compute_form_and_peak
 from app.analytics.kde import HeatmapMode, compute_shooting_heatmap
 from app.analytics.scouting import run_scouting_recommender
 from app.analytics.scouting_ml import build_position_feature_matrix, find_similar_players
+from app.analytics.tactical import (
+    compute_best_xi,
+    compute_match_story,
+    compute_player_tactical_profile,
+)
 from app.analytics.team_analysis import analyze_team, list_analyzable_teams
 from app.core.database import get_db
 from app.models.entities import (
@@ -27,6 +32,7 @@ from app.models.entities import (
     Season,
     Shot,
     Team,
+    WatchlistEntry,
 )
 from app.providers.base import CANONICAL_POSITIONS, ProviderError, normalize_name
 from app.providers.statsbomb import StatsBombOpenDataProvider
@@ -1297,3 +1303,121 @@ def get_team_analysis(
         return analyze_team(db, team_id=team_id, season_year=season_year)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+# --- Tactical Intelligence: Pass Sonar, Match xG Race Story, Best XI & Persistent Watchlist ---
+
+
+@router.get("/players/{player_id}/seasons/{season_year}/tactical")
+def get_player_tactical_profile(
+    player_id: int,
+    season_year: int,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        return compute_player_tactical_profile(db, player_id=player_id, season_year=season_year)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/matches/{match_id}/story")
+def get_match_story(match_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
+    try:
+        return compute_match_story(db, match_id=match_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/best-xi")
+def get_best_xi(
+    competition_code: str | None = Query(None),
+    formation: str = Query("4-3-3", description="4-3-3 | 4-2-3-1 | 3-4-2-1"),
+    min_minutes: int = Query(270, ge=90, le=3000),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    return compute_best_xi(
+        db,
+        competition_code=competition_code,
+        formation=formation,
+        min_minutes=min_minutes,
+    )
+
+
+@router.get("/watchlist")
+def list_watchlist(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
+    rows = db.execute(
+        select(WatchlistEntry, Player)
+        .join(Player, WatchlistEntry.player_id == Player.id)
+        .order_by(desc(WatchlistEntry.updated_at))
+    ).all()
+    out: list[dict[str, Any]] = []
+    for entry, p in rows:
+        latest = db.execute(
+            select(PlayerSeasonSummary, Season, Competition)
+            .join(Season, PlayerSeasonSummary.season_id == Season.id)
+            .join(Competition, Season.competition_id == Competition.id)
+            .where(PlayerSeasonSummary.player_id == p.id)
+            .order_by(desc(PlayerSeasonSummary.minutes))
+            .limit(1)
+        ).first()
+        out.append(
+            {
+                "id": entry.id,
+                "player_id": p.id,
+                "player_name": p.full_name,
+                "position": (latest[0].canonical_position if latest else None) or p.primary_position,
+                "team_name": latest[0].team_name if latest else None,
+                "competition_code": entry.competition_code or (latest[2].code if latest else None),
+                "competition_name": latest[2].name if latest else None,
+                "minutes": latest[0].minutes if latest else None,
+                "goals": latest[0].goals if latest else None,
+                "tag": entry.tag,
+                "note": entry.note,
+                "updated_at": entry.updated_at.isoformat() if entry.updated_at else None,
+            }
+        )
+    return out
+
+
+@router.post("/watchlist")
+def upsert_watchlist_entry(
+    player_id: int = Query(...),
+    tag: str = Query("Priority Target"),
+    note: str | None = Query(None),
+    competition_code: str | None = Query(None),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    player = db.get(Player, player_id)
+    if player is None:
+        raise HTTPException(status_code=404, detail=f"Player {player_id} not found.")
+    entry = db.execute(
+        select(WatchlistEntry).where(WatchlistEntry.player_id == player_id)
+    ).scalar_one_or_none()
+    if entry is None:
+        entry = WatchlistEntry(player_id=player_id)
+        db.add(entry)
+    entry.tag = tag
+    entry.note = note
+    if competition_code:
+        entry.competition_code = competition_code
+    db.commit()
+    return {
+        "id": entry.id,
+        "player_id": player.id,
+        "player_name": player.full_name,
+        "tag": entry.tag,
+        "note": entry.note,
+        "competition_code": entry.competition_code,
+    }
+
+
+@router.delete("/watchlist/{player_id}")
+def remove_watchlist_entry(player_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
+    entry = db.execute(
+        select(WatchlistEntry).where(WatchlistEntry.player_id == player_id)
+    ).scalar_one_or_none()
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Player not in watchlist.")
+    db.delete(entry)
+    db.commit()
+    return {"removed": True, "player_id": player_id}
