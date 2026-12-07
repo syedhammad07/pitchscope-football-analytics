@@ -1,6 +1,7 @@
 import type {
   BestXIResponse,
   ComparisonResponse,
+  ContextAdjustedResponse,
   DataQualityResponse,
   ExpectationsResponse,
   FinancialResponse,
@@ -166,6 +167,11 @@ export const api = {
 
   getTacticalProfile: (playerId: number, seasonYear: number) =>
     fetchJson<TacticalProfileResponse>(`/api/players/${playerId}/seasons/${seasonYear}/tactical`),
+
+  getContextAdjusted: (playerId: number, seasonYear: number, competitionCode?: string) =>
+    fetchJson<ContextAdjustedResponse>(`/api/players/${playerId}/seasons/${seasonYear}/context`, {
+      competition_code: competitionCode,
+    }),
 
   getMatchStory: (matchId: number) =>
     fetchJson<MatchStoryResponse>(`/api/matches/${matchId}/story`),

@@ -919,3 +919,76 @@ export interface WatchlistItem {
   note: string | null;
   updated_at: string | null;
 }
+
+// --- Research Rigor: Possession-Adjusted (PAdj) & Game-State Splits ---
+export interface PAdjMetricRow {
+  key: string;
+  label: string;
+  raw_total: number;
+  padj_total: number;
+  raw_per_90: number | null;
+  padj_per_90: number | null;
+  delta_per_90: number | null;
+  pct_shift: number | null;
+}
+
+export interface PAdjMatchSeriesItem {
+  match_id: number;
+  date: string | null;
+  opponent: string | null;
+  venue: string;
+  minutes: number;
+  team_possession_pct: number;
+  padj_multiplier: number;
+  raw_tackles_int: number;
+  padj_tackles_int: number;
+  raw_pressures: number;
+  padj_pressures: number;
+}
+
+export interface GameStateSplitRow {
+  state: "Drawing" | "Leading" | "Trailing";
+  est_minutes: number;
+  minute_share_pct: number;
+  shots: number;
+  goals: number;
+  xg: number;
+  xg_per_shot: number | null;
+  key_passes: number;
+  xa: number;
+  progressive_actions: number;
+  xt_added: number;
+  defensive_actions: number;
+  xg_per_90: number | null;
+  xa_per_90: number | null;
+  shots_per_90: number | null;
+  progressive_per_90: number | null;
+  xt_per_90: number | null;
+  defensive_per_90: number | null;
+  sample_sufficient: boolean;
+}
+
+export interface ContextAdjustedResponse {
+  player_id: number;
+  player_name: string;
+  season_year: number;
+  season_label?: string;
+  competition_code: string | null;
+  competition_name?: string;
+  matches_analyzed: number;
+  minutes_analyzed: number;
+  padj: {
+    formula: string;
+    avg_team_possession_pct: number;
+    effective_multiplier: number;
+    matches_with_possession: number;
+    metrics: PAdjMetricRow[];
+    match_series: PAdjMatchSeriesItem[];
+  } | null;
+  game_states: {
+    states: GameStateSplitRow[];
+    own_goal_discrepancy_matches: number;
+  } | null;
+  insights: string[];
+  methodology_notes: string[];
+}

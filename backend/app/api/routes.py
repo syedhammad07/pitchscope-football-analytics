@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.interpreter import generate_player_report
 from app.analytics.comparison import compare_players
+from app.analytics.context_adjusted import compute_context_adjusted_profile
 from app.analytics.expectations import evaluate_player_expectations
 from app.analytics.financial import evaluate_financial_performance
 from app.analytics.form_peak import compute_form_and_peak
@@ -1330,6 +1331,24 @@ def get_player_tactical_profile(
 ) -> dict[str, Any]:
     try:
         return compute_player_tactical_profile(db, player_id=player_id, season_year=season_year)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/players/{player_id}/seasons/{season_year}/context")
+def get_player_context_adjusted(
+    player_id: int,
+    season_year: int,
+    competition_code: str | None = Query(None),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        return compute_context_adjusted_profile(
+            db,
+            player_id=player_id,
+            season_year=season_year,
+            competition_code=competition_code,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 

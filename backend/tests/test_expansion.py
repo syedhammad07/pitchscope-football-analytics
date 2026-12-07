@@ -5,6 +5,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.analytics.context_adjusted import (
+    compute_context_adjusted_profile,
+    statsbomb_padj_multiplier,
+)
 from app.analytics.scouting import run_scouting_recommender
 from app.analytics.scouting_ml import build_position_feature_matrix, find_similar_players
 from app.analytics.tactical import (
@@ -317,3 +321,125 @@ def test_pass_sonar_match_story_and_best_xi(expansion_db):
     assert scatter["player_count"] == 14
     assert scatter["median_x"] is not None
     assert scatter["median_y"] is not None
+
+
+def test_padj_defensive_and_game_state_splits(expansion_db):
+    db, _t1, strikers = expansion_db
+    s0 = strikers[0]
+    s1 = strikers[1]
+    season = db.query(Season).first()
+    match = db.query(Match).first()
+
+    # Check StatsBomb sigmoid bounds and symmetry
+    assert statsbomb_padj_multiplier(0.50) == pytest.approx(1.0)
+    assert statsbomb_padj_multiplier(0.65) > 1.5
+    assert statsbomb_padj_multiplier(0.35) < 0.5
+
+    # Seed dominant home possession (700 passes vs 300 away passes -> 70% pass share -> PAdj > 1.7)
+    db.add(
+        PlayerMatchStat(
+            player_id=s0.id,
+            match_id=match.id,
+            season_id=season.id,
+            team_name="Alpha United",
+            opponent_name="Beta Athletic",
+            venue="Home",
+            canonical_position="ST",
+            minutes=90,
+            goals=1,
+            shots=2,
+            xg=0.55,
+            position_metrics={
+                "passes_attempted": 700,
+                "tackles": 2,
+                "tackles_won": 2,
+                "interceptions": 1,
+                "pressures": 12,
+                "clearances": 0,
+                "ball_recoveries": 4,
+            },
+            source="statsbomb_open_data",
+        )
+    )
+    db.add(
+        PlayerMatchStat(
+            player_id=s1.id,
+            match_id=match.id,
+            season_id=season.id,
+            team_name="Beta Athletic",
+            opponent_name="Alpha United",
+            venue="Away",
+            canonical_position="ST",
+            minutes=90,
+            position_metrics={"passes_attempted": 300},
+            source="statsbomb_open_data",
+        )
+    )
+    # Shot 1 at 20' scores 1-0 -> occurs in DRAWING state
+    db.add(
+        Shot(
+            player_id=s0.id,
+            match_id=match.id,
+            season_id=season.id,
+            season_year=2023,
+            external_shot_id="sh-gs-1",
+            external_match_id=match.external_match_id,
+            home_team="Alpha United",
+            away_team="Beta Athletic",
+            venue="Home",
+            opponent="Beta Athletic",
+            minute=20,
+            half="1st Half",
+            raw_x=0.88,
+            raw_y=0.5,
+            norm_x=92.4,
+            norm_y=34.0,
+            xg=0.35,
+            raw_outcome="Goal",
+            outcome="Goal",
+            source="statsbomb_open_data",
+        )
+    )
+    # Shot 2 at 60' missed while 1-0 up -> occurs in LEADING state
+    db.add(
+        Shot(
+            player_id=s0.id,
+            match_id=match.id,
+            season_id=season.id,
+            season_year=2023,
+            external_shot_id="sh-gs-2",
+            external_match_id=match.external_match_id,
+            home_team="Alpha United",
+            away_team="Beta Athletic",
+            venue="Home",
+            opponent="Beta Athletic",
+            minute=60,
+            half="2nd Half",
+            raw_x=0.84,
+            raw_y=0.45,
+            norm_x=88.2,
+            norm_y=30.6,
+            xg=0.20,
+            raw_outcome="Off T",
+            outcome="Missed",
+            source="statsbomb_open_data",
+        )
+    )
+    db.commit()
+
+    ctx = compute_context_adjusted_profile(db, player_id=s0.id, season_year=2023)
+    assert ctx["matches_analyzed"] == 1
+    assert ctx["padj"]["avg_team_possession_pct"] == pytest.approx(70.0)
+    ti_metric = ctx["padj"]["metrics"][0]
+    assert ti_metric["key"] == "tackles_plus_interceptions"
+    assert ti_metric["raw_per_90"] == pytest.approx(3.0)
+    assert ti_metric["padj_per_90"] > ti_metric["raw_per_90"] * 1.6
+
+    states = {r["state"]: r for r in ctx["game_states"]["states"]}
+    assert states["Drawing"]["est_minutes"] == pytest.approx(20.0)
+    assert states["Drawing"]["goals"] == 1
+    assert states["Drawing"]["shots"] == 1
+    assert states["Leading"]["est_minutes"] == pytest.approx(70.0)
+    assert states["Leading"]["shots"] == 1
+    assert states["Leading"]["goals"] == 0
+    assert states["Trailing"]["est_minutes"] == pytest.approx(0.0)

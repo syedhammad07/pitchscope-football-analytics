@@ -20,6 +20,7 @@ import {
 } from "./theme/competitionThemes";
 import type {
   CanonicalPosition,
+  ContextAdjustedResponse,
   DataQualityResponse,
   ExpectationsResponse,
   FinancialResponse,
@@ -42,6 +43,9 @@ import { ordinal } from "./utils/format";
 const BestXIWorkspace = lazy(() =>
   import("./components/BestXIWorkspace").then((m) => ({ default: m.BestXIWorkspace }))
 );
+const ContextAdjustedPanel = lazy(() =>
+  import("./components/ContextAdjustedPanel").then((m) => ({ default: m.ContextAdjustedPanel }))
+);
 const ReportPanel = lazy(() =>
   import("./components/ReportPanel").then((m) => ({ default: m.ReportPanel }))
 );
@@ -57,6 +61,7 @@ type TabKey =
   | "overview"
   | "shots"
   | "events"
+  | "context"
   | "expectations"
   | "financial"
   | "form"
@@ -141,6 +146,7 @@ const VALID_TABS: TabKey[] = [
   "overview",
   "shots",
   "events",
+  "context",
   "expectations",
   "financial",
   "form",
@@ -227,8 +233,10 @@ export default function App() {
   const [zoomHalf, setZoomHalf] = useState<boolean>(true);
   const [eventTypeFilter, setEventTypeFilter] = useState<string>("");
 
-  // Tactical Intelligence, Watchlist & Broadcast Export state
+  // Tactical Intelligence, Context-Adjusted (PAdj), Watchlist & Broadcast Export state
   const [tacticalProfile, setTacticalProfile] = useState<TacticalProfileResponse | null>(null);
+  const [contextAdjusted, setContextAdjusted] = useState<ContextAdjustedResponse | null>(null);
+  const [loadingContext, setLoadingContext] = useState(false);
   const [storyMatchId, setStoryMatchId] = useState<number | null>(null);
   const [watchlist, setWatchlist] = useState<WatchlistItem[]>([]);
   const [watchlistOpen, setWatchlistOpen] = useState(false);
@@ -593,6 +601,35 @@ export default function App() {
       cancelled = true;
     };
   }, [selectedPlayerId, profile, selectedSeason, activeTab, eventTypeFilter]);
+
+  // Load Possession-Adjusted (PAdj) & Game-State Context when viewing Context tab
+  useEffect(() => {
+    if (
+      activeTab !== "context" ||
+      selectedPlayerId === null ||
+      selectedSeason === null ||
+      !profile ||
+      profile.id !== selectedPlayerId
+    ) {
+      return;
+    }
+    let cancelled = false;
+    setLoadingContext(true);
+    api
+      .getContextAdjusted(selectedPlayerId, selectedSeason, selectedCompCode || undefined)
+      .then((res) => {
+        if (!cancelled) setContextAdjusted(res);
+      })
+      .catch(() => {
+        if (!cancelled) setContextAdjusted(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingContext(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, selectedPlayerId, profile, selectedSeason, selectedCompCode]);
 
   const isPlayerBookmarked = useMemo(
     () =>
@@ -1213,14 +1250,15 @@ export default function App() {
                     </div>
                   )}
 
-                  {/* Complete 10-View Editorial Underline Tab Bar */}
-                  <nav className="flex items-center gap-4 overflow-x-auto text-xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {/* Complete 11-View Editorial Underline Tab Bar */}
+                  <nav className="flex items-center gap-3.5 overflow-x-auto text-xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {[
                       { key: "overview" as TabKey, label: "Overview" },
-                      { key: "shots" as TabKey, label: "Shotmap & Heatmaps" },
+                      { key: "shots" as TabKey, label: "Shots & Heatmaps" },
                       { key: "events" as TabKey, label: "Spatial Events" },
+                      { key: "context" as TabKey, label: "PAdj & States" },
                       { key: "expectations" as TabKey, label: "Expectations" },
-                      { key: "financial" as TabKey, label: "Financial Value" },
+                      { key: "financial" as TabKey, label: "Financial" },
                       { key: "form" as TabKey, label: "Form & Peak" },
                       { key: "compare" as TabKey, label: "Compare" },
                       { key: "report" as TabKey, label: "Report" },
@@ -1570,7 +1608,24 @@ export default function App() {
                 </div>
               )}
 
-              {/* TAB 4: EXPECTATIONS */}
+              {/* TAB 4: PADJ & GAME-STATE CONTEXT */}
+              {activeTab === "context" && (
+                <Suspense
+                  fallback={
+                    <div className="py-16 text-center font-mono-num text-xs text-zinc-500">
+                      LOADING CONTEXT-ADJUSTED TELEMETRY...
+                    </div>
+                  }
+                >
+                  <ContextAdjustedPanel
+                    data={contextAdjusted}
+                    loading={loadingContext}
+                    theme={activeTheme}
+                  />
+                </Suspense>
+              )}
+
+              {/* TAB 5: EXPECTATIONS */}
               {activeTab === "expectations" && expectations && (
                 <ExpectationsPanel data={expectations} />
               )}
