@@ -9,6 +9,22 @@ import {
 } from "recharts";
 import type { ExpectationsResponse } from "../types/api";
 
+function ordinal(n: number): string {
+  const r = Math.round(n);
+  const mod100 = r % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${r}th`;
+  switch (r % 10) {
+    case 1:
+      return `${r}st`;
+    case 2:
+      return `${r}nd`;
+    case 3:
+      return `${r}rd`;
+    default:
+      return `${r}th`;
+  }
+}
+
 export function ExpectationsPanel({ data }: { data: ExpectationsResponse }) {
   const badgeColor =
     data.classification === "OVERPERFORMING"
@@ -199,7 +215,7 @@ export function ExpectationsPanel({ data }: { data: ExpectationsResponse }) {
                     className="col-span-2 text-right font-mono-num font-semibold"
                     style={{ color: barColor }}
                   >
-                    {m.percentile.toFixed(0)}th
+                    {ordinal(m.percentile)}
                   </div>
                 </div>
               );

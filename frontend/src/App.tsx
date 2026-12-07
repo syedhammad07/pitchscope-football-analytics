@@ -432,28 +432,28 @@ export default function App() {
             </kbd>
           </button>
 
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="hidden shrink-0 items-center gap-2 md:flex">
             {seasonOptions.length > 0 && (
               <select
                 value={selectedSeason ?? ""}
                 onChange={(e) => setSelectedSeason(Number(e.target.value))}
                 aria-label="Season selector"
-                className="rounded-md border border-white/[0.1] bg-[#111114] px-2.5 py-1 font-mono-num text-[11px] text-zinc-200 outline-none focus:border-white/30"
+                className="max-w-[155px] truncate rounded-md border border-white/[0.1] bg-[#111114] px-2.5 py-1 font-mono-num text-[11px] text-zinc-200 outline-none focus:border-white/30"
               >
                 {seasonOptions.map((s) => (
                   <option key={s.season_year} value={s.season_year}>
-                    {s.season_label} ({s.competition_name})
+                    {s.season_label} · {s.competition_name}
                   </option>
                 ))}
               </select>
             )}
-            <div className="flex items-center gap-1.5 rounded-md border border-white/[0.1] bg-[#111114] px-2 py-1">
-              <SlidersHorizontal className="h-3 w-3 text-zinc-500" />
+            <div className="flex shrink-0 items-center gap-1.5 rounded-md border border-white/[0.1] bg-[#111114] px-2 py-1">
+              <SlidersHorizontal className="h-3 w-3 shrink-0 text-zinc-500" />
               <select
                 value={positionOverride}
                 onChange={(e) => setPositionOverride(e.target.value)}
                 aria-label="Evaluate as position"
-                className="bg-transparent font-mono-num text-[11px] text-zinc-200 outline-none"
+                className="max-w-[105px] truncate bg-transparent font-mono-num text-[11px] text-zinc-200 outline-none"
               >
                 <option value="" className="bg-[#111114]">
                   Role: {dashboard?.position_evaluated ?? profile?.primary_position ?? "Auto"}
@@ -588,7 +588,7 @@ export default function App() {
             </div>
 
             {/* Complete 10-View Editorial Underline Tab Bar */}
-            <nav className="flex items-center gap-5 overflow-x-auto text-xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <nav className="flex items-center gap-4 overflow-x-auto text-xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {[
                 { key: "overview" as TabKey, label: "Overview" },
                 { key: "shots" as TabKey, label: "Shotmap & Heatmaps" },

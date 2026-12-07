@@ -69,9 +69,12 @@ def _build_deterministic_report(bundle: dict[str, Any]) -> dict[str, Any]:
             f"Positional peer composite: {comp_pct:.1f}/100 across {exp['cohort']['peer_count']} {pos} peers ({exp['cohort']['scope']})."
         )
 
+    def _an(word: str) -> str:
+        return f"an {word}" if (word or "")[:1].lower() in "aeiou" else f"a {word}"
+
     sec1_obs = " ".join(highlights)
     sec1_interp = (
-        f"On a per-90 positional basis, {name} delivered a {exp_class.lower()} campaign for a {pos_label} "
+        f"On a per-90 positional basis, {name} delivered {_an(exp_class.lower())} campaign for {_an(pos_label)} "
         f"(sample confidence: {conf.get('tier', 'Unknown')})."
         if comp_pct is not None
         else f"Available records establish {name}'s raw output, though peer-benchmark coverage is insufficient for a composite rating."

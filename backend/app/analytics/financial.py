@@ -45,10 +45,16 @@ def evaluate_financial_performance(
     total_mins = sum(s.minutes or 0 for s in summaries)
     total_ga = sum((s.goals or 0) + (s.assists or 0) for s in summaries)
 
+    season_pss = None
+    if season_year is not None:
+        season_pss = next(
+            (s for s in summaries if s.season and s.season.start_year == season_year),
+            None,
+        )
     evaluated_pos = (
         position_override.upper()
         if position_override and position_override.upper() in CANONICAL_POSITIONS
-        else (player.primary_position or "ST")
+        else ((season_pss.canonical_position if season_pss else None) or player.primary_position or "ST")
     )
 
     # Attempt to pull deterministic sporting evaluation for context

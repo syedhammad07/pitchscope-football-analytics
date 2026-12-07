@@ -655,7 +655,7 @@ def get_player_season_dashboard(
     evaluated_pos = (
         position_override.upper()
         if position_override and position_override.upper() in CANONICAL_POSITIONS
-        else (player.primary_position or first_pss.canonical_position)
+        else (first_pss.canonical_position or player.primary_position)
     )
 
     goals_minus_xg = (
