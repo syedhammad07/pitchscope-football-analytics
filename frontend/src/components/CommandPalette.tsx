@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { CornerDownLeft, Search, X } from "lucide-react";
-import type { CanonicalPosition, PlayerSearchResult } from "../types/api";
+import {
+  COMPETITION_ORDER,
+  COMPETITION_THEMES,
+  resolveCompetitionTheme,
+} from "../theme/competitionThemes";
+import type { CanonicalPosition, PlayerSearchResult, SyncedCompetitionItem } from "../types/api";
 
 const ALL_POSITIONS: CanonicalPosition[] = ["GK", "CB", "FB", "CDM", "CM", "CAM", "W", "ST"];
 
@@ -11,9 +16,12 @@ interface CommandPaletteProps {
   onQueryChange: (q: string) => void;
   posFilter: string;
   onPosFilterChange: (pos: string) => void;
+  leagueFilter: string;
+  onLeagueFilterChange: (code: string) => void;
+  competitions: SyncedCompetitionItem[];
   players: PlayerSearchResult[];
   selectedPlayerId: number | null;
-  onSelectPlayer: (id: number) => void;
+  onSelectPlayer: (id: number, compCode?: string | null) => void;
 }
 
 export function CommandPalette({
@@ -23,6 +31,9 @@ export function CommandPalette({
   onQueryChange,
   posFilter,
   onPosFilterChange,
+  leagueFilter,
+  onLeagueFilterChange,
+  competitions,
   players,
   selectedPlayerId,
   onSelectPlayer,
@@ -35,7 +46,7 @@ export function CommandPalette({
       setActiveIndex(0);
       setTimeout(() => inputRef.current?.focus(), 20);
     }
-  }, [open, query, posFilter]);
+  }, [open, query, posFilter, leagueFilter]);
 
   useEffect(() => {
     if (!open) return;
@@ -51,23 +62,30 @@ export function CommandPalette({
         setActiveIndex((i) => Math.max(0, i - 1));
       } else if (e.key === "Enter" && players[activeIndex]) {
         e.preventDefault();
-        onSelectPlayer(players[activeIndex].id);
+        const chosen = players[activeIndex];
+        onSelectPlayer(chosen.id, leagueFilter || chosen.latest_competition_code);
         onClose();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, players, activeIndex, onSelectPlayer, onClose]);
+  }, [open, players, activeIndex, leagueFilter, onSelectPlayer, onClose]);
 
   if (!open) return null;
 
+  const orderedComps = [...competitions].sort((a, b) => {
+    const ia = COMPETITION_ORDER.indexOf(a.code);
+    const ib = COMPETITION_ORDER.indexOf(b.code);
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 px-4 pt-[10vh] backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 px-4 pt-[8vh] backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl overflow-hidden rounded-xl border border-white/15 bg-[#111114] shadow-[0_24px_80px_rgba(0,0,0,0.85)]"
+        className="theme-surface w-full max-w-2xl overflow-hidden rounded-xl border shadow-[0_24px_80px_rgba(0,0,0,0.85)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input */}
@@ -78,7 +96,7 @@ export function CommandPalette({
             type="text"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
-            placeholder="Jump to any player by name..."
+            placeholder="Search any player across Top 5 Leagues, World Cup, Euro & Copa América..."
             className="w-full bg-transparent text-sm text-zinc-100 placeholder-zinc-500 outline-none"
           />
           {query && (
@@ -95,26 +113,64 @@ export function CommandPalette({
           </kbd>
         </div>
 
-        {/* Position Filter Strip */}
-        <div className="flex items-center gap-1 overflow-x-auto border-b border-white/[0.07] bg-[#0c0c0f] px-4 py-2">
+        {/* League & Tournament Filter Strip (with official color dots!) */}
+        <div className="flex items-center gap-1.5 overflow-x-auto border-b border-white/[0.07] bg-black/25 px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button
-            onClick={() => onPosFilterChange("")}
-            className={`rounded px-2 py-0.5 font-mono-num text-[11px] font-medium transition-colors ${
-              posFilter === ""
-                ? "bg-[#c6f432] text-zinc-950"
+            onClick={() => onLeagueFilterChange("")}
+            className={`shrink-0 rounded px-2 py-0.5 font-mono-num text-[10px] font-semibold transition-colors ${
+              leagueFilter === ""
+                ? "theme-accent-bg"
                 : "text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100"
             }`}
           >
-            ALL
+            ALL LEAGUES
+          </button>
+          {orderedComps.map((c) => {
+            const t = resolveCompetitionTheme(c.code, c.name);
+            const active = leagueFilter === c.code;
+            return (
+              <button
+                key={`${c.code}-${c.season_year}`}
+                onClick={() => onLeagueFilterChange(active ? "" : c.code)}
+                style={
+                  active
+                    ? { backgroundColor: t.accent, color: t.accentInk }
+                    : undefined
+                }
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded px-2 py-0.5 font-mono-num text-[10px] font-semibold transition-colors ${
+                  active ? "" : "text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100"
+                }`}
+              >
+                <span
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{ backgroundColor: active ? t.accentInk : t.accent }}
+                />
+                {t.shortLabel}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Position Filter Strip */}
+        <div className="flex items-center gap-1 overflow-x-auto border-b border-white/[0.07] bg-black/15 px-4 py-1.5">
+          <button
+            onClick={() => onPosFilterChange("")}
+            className={`rounded px-2 py-0.5 font-mono-num text-[10px] font-medium transition-colors ${
+              posFilter === ""
+                ? "bg-white/15 text-white"
+                : "text-zinc-500 hover:bg-white/[0.06] hover:text-zinc-200"
+            }`}
+          >
+            ALL POS
           </button>
           {ALL_POSITIONS.map((pos) => (
             <button
               key={pos}
               onClick={() => onPosFilterChange(posFilter === pos ? "" : pos)}
-              className={`rounded px-2 py-0.5 font-mono-num text-[11px] font-medium transition-colors ${
+              className={`rounded px-2 py-0.5 font-mono-num text-[10px] font-medium transition-colors ${
                 posFilter === pos
-                  ? "bg-[#c6f432] text-zinc-950"
-                  : "text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100"
+                  ? "bg-white/15 text-white"
+                  : "text-zinc-500 hover:bg-white/[0.06] hover:text-zinc-200"
               }`}
             >
               {pos}
@@ -126,22 +182,25 @@ export function CommandPalette({
         <div className="max-h-[360px] overflow-y-auto py-1.5">
           {players.length === 0 ? (
             <div className="px-4 py-10 text-center text-xs text-zinc-500">
-              No players match &ldquo;{query}&rdquo;
+              No players match &ldquo;{query}&rdquo; in the selected filter.
             </div>
           ) : (
             players.map((p, idx) => {
               const isHighlighted = idx === activeIndex;
               const isSelected = p.id === selectedPlayerId;
+              const pTheme =
+                COMPETITION_THEMES[p.latest_competition_code || ""] ??
+                resolveCompetitionTheme(p.latest_competition_code, p.latest_competition_name);
               return (
                 <button
                   key={p.id}
                   onMouseEnter={() => setActiveIndex(idx)}
                   onClick={() => {
-                    onSelectPlayer(p.id);
+                    onSelectPlayer(p.id, leagueFilter || p.latest_competition_code);
                     onClose();
                   }}
                   className={`flex w-full items-center justify-between px-4 py-2.5 text-left transition-colors ${
-                    isHighlighted ? "bg-white/[0.07]" : "hover:bg-white/[0.04]"
+                    isHighlighted ? "bg-white/[0.08]" : "hover:bg-white/[0.04]"
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-3">
@@ -154,11 +213,26 @@ export function CommandPalette({
                           {p.full_name}
                         </span>
                         {isSelected && (
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#c6f432]" />
+                          <span
+                            className="h-1.5 w-1.5 rounded-full"
+                            style={{ backgroundColor: "var(--theme-accent)" }}
+                          />
                         )}
                       </div>
-                      <div className="truncate text-xs text-zinc-500">
-                        {p.current_team ?? "Club N/A"}
+                      <div className="flex items-center gap-1.5 truncate text-xs text-zinc-500">
+                        <span>{p.current_team ?? "Club N/A"}</span>
+                        {p.latest_competition_name && (
+                          <>
+                            <span>·</span>
+                            <span className="inline-flex items-center gap-1 font-mono-num text-[10px]" style={{ color: pTheme.accent }}>
+                              <span
+                                className="h-1.5 w-1.5 rounded-full"
+                                style={{ backgroundColor: pTheme.accent }}
+                              />
+                              {pTheme.shortLabel}
+                            </span>
+                          </>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -178,8 +252,8 @@ export function CommandPalette({
         </div>
 
         {/* Footer Hints */}
-        <div className="flex items-center justify-between border-t border-white/[0.07] bg-[#0c0c0f] px-4 py-2 text-[11px] text-zinc-500">
-          <span>↑↓ Navigate • ↵ Select player</span>
+        <div className="flex items-center justify-between border-t border-white/[0.07] bg-black/25 px-4 py-2 text-[11px] text-zinc-500">
+          <span>↑↓ Navigate • ↵ Select player (auto-switches league theme)</span>
           <span className="font-mono-num">{players.length} shown</span>
         </div>
       </div>

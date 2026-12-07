@@ -30,6 +30,8 @@ class PlayerSearchResult(BaseModel):
     current_team: str | None = None
     external_ids: dict[str, str] = Field(default_factory=dict)
     latest_season: int | None = None
+    latest_competition_code: str | None = None
+    latest_competition_name: str | None = None
     latest_goals: int | None = None
     latest_minutes: int | None = None
 

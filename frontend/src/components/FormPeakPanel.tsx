@@ -34,7 +34,7 @@ export function FormPeakPanel({
   const { form, career_peak: peak, rolling_series: series, timeline } = data;
   const formColor =
     form.classification.includes("Excellent") || form.classification.includes("Good")
-      ? "text-[#c6f432] border-[#c6f432]/30 bg-[#c6f432]/10"
+      ? "theme-accent-pill"
       : form.classification.includes("Poor") || form.classification.includes("Below")
         ? "text-[#fb7185] border-[#fb7185]/30 bg-[#fb7185]/10"
         : "text-zinc-200 border-white/15 bg-white/[0.05]";
@@ -42,7 +42,7 @@ export function FormPeakPanel({
   return (
     <div className="space-y-6">
       {/* Form Selector & Classification Strip */}
-      <div className="rounded-lg border border-white/[0.08] bg-[#111114] p-5">
+      <div className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="font-mono-num text-[10px] uppercase tracking-widest text-zinc-500">
@@ -70,14 +70,14 @@ export function FormPeakPanel({
             <p className="mt-2 text-xs text-zinc-400">{form.note}</p>
           </div>
 
-          <div className="inline-flex rounded-md border border-white/[0.08] bg-[#09090b] p-0.5 text-xs">
+          <div className="inline-flex rounded-md border border-[var(--theme-border)] bg-[var(--theme-canvas)] p-0.5 text-xs">
             {[5, 10, 15, 20].map((w) => (
               <button
                 key={w}
                 onClick={() => onWindowChange(w)}
                 className={`rounded px-3 py-1 font-mono-num text-[11px] font-medium transition-colors ${
                   windowSize === w
-                    ? "bg-[#c6f432] text-zinc-950"
+                    ? "bg-[var(--theme-accent)] text-[var(--theme-accent-ink)]"
                     : "text-zinc-400 hover:text-zinc-100"
                 }`}
               >
@@ -91,7 +91,7 @@ export function FormPeakPanel({
         <div className="mt-5 grid grid-cols-2 divide-x divide-white/[0.08] border-t border-white/[0.07] pt-4 sm:grid-cols-4">
           <div className="pr-4">
             <div className="text-[11px] text-zinc-500">Recent {form.actual_window} Matches</div>
-            <div className="font-display font-mono-num mt-0.5 text-2xl font-bold text-[#c6f432]">
+            <div className="font-display font-mono-num mt-0.5 text-2xl font-bold text-[var(--theme-accent)]">
               {form.recent.index_avg ?? "—"}
             </div>
             <div className="font-mono-num text-[10px] text-zinc-500">
@@ -130,7 +130,7 @@ export function FormPeakPanel({
 
       {/* Rolling Positional Form Chart */}
       {series.length > 0 && (
-        <div className="rounded-lg border border-white/[0.08] bg-[#111114] p-5">
+        <div className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-5">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-200">
               Rolling 5-Match Positional Performance Index
@@ -170,7 +170,7 @@ export function FormPeakPanel({
                   type="monotone"
                   dataKey="rolling_5_index"
                   name="5-Match Rolling Avg"
-                  stroke="#c6f432"
+                  stroke="var(--theme-accent)"
                   strokeWidth={2}
                   dot={false}
                 />
@@ -183,7 +183,7 @@ export function FormPeakPanel({
       {/* Career Peak Stretches & Peak vs Current Table */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <div className="space-y-4 xl:col-span-5">
-          <div className="rounded-lg border border-white/[0.08] bg-[#111114] p-5">
+          <div className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-5">
             <div className="font-mono-num text-[10px] uppercase tracking-widest text-zinc-500">
               Development Trajectory
             </div>
@@ -198,7 +198,7 @@ export function FormPeakPanel({
             </p>
           </div>
 
-          <div className="rounded-lg border border-white/[0.08] bg-[#111114]">
+          <div className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)]">
             <div className="border-b border-white/[0.07] px-4 py-3 text-xs font-semibold uppercase tracking-wider text-zinc-200">
               Peak Performance Stretches
             </div>
@@ -216,7 +216,7 @@ export function FormPeakPanel({
                     </div>
                   </div>
                   <div className="font-mono-num text-right">
-                    <span className="text-sm font-semibold text-[#c6f432]">
+                    <span className="text-sm font-semibold text-[var(--theme-accent)]">
                       {item?.index_avg ?? "—"}
                     </span>
                     {item && (
@@ -232,7 +232,7 @@ export function FormPeakPanel({
         </div>
 
         {/* Peak vs Current Season Table */}
-        <div className="overflow-hidden rounded-lg border border-white/[0.08] bg-[#111114] xl:col-span-7">
+        <div className="overflow-hidden rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] xl:col-span-7">
           <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-3 text-xs">
             <span className="font-semibold uppercase tracking-wider text-zinc-200">
               Career Peak vs Current Season
@@ -245,7 +245,7 @@ export function FormPeakPanel({
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-white/[0.07] bg-[#0d0d10] font-mono-num text-[10px] uppercase tracking-wider text-zinc-500">
+              <thead className="border-b border-white/[0.07] bg-[var(--theme-surface-2)] font-mono-num text-[10px] uppercase tracking-wider text-zinc-500">
                 <tr>
                   <th className="px-4 py-2.5">Metric</th>
                   <th className="px-3 py-2.5 text-right">Recorded Peak</th>
@@ -268,7 +268,7 @@ export function FormPeakPanel({
                         row.difference === null
                           ? "text-zinc-600"
                           : row.difference >= 0
-                            ? "text-[#c6f432]"
+                            ? "text-[var(--theme-accent)]"
                             : "text-[#fb7185]"
                       }`}
                     >
@@ -285,7 +285,7 @@ export function FormPeakPanel({
       </div>
 
       {/* Interactive Career Timeline */}
-      <div className="rounded-lg border border-white/[0.08] bg-[#111114] p-5">
+      <div className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-5">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-200">
             Interactive Career Timeline
@@ -298,15 +298,15 @@ export function FormPeakPanel({
               <span
                 className={`absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full border ${
                   ev.is_peak
-                    ? "border-[#c6f432] bg-[#c6f432]"
+                    ? "border-[var(--theme-accent)] bg-[var(--theme-accent)]"
                     : ev.type === "transfer"
-                      ? "border-[#38bdf8] bg-[#09090b]"
-                      : "border-zinc-500 bg-[#09090b]"
+                      ? "border-[#38bdf8] bg-[var(--theme-canvas)]"
+                      : "border-zinc-500 bg-[var(--theme-canvas)]"
                 }`}
               />
               <div
                 onClick={() => ev.type === "season" && onSelectSeason(ev.season_year)}
-                className={`rounded-md border border-white/[0.06] bg-[#0d0d10] p-3.5 transition-colors ${
+                className={`rounded-md border border-white/[0.06] bg-[var(--theme-surface-2)] p-3.5 transition-colors ${
                   ev.type === "season" ? "cursor-pointer hover:border-white/20" : ""
                 }`}
               >
@@ -317,7 +317,7 @@ export function FormPeakPanel({
                     </span>
                     <span className="text-xs font-semibold text-zinc-100">{ev.title}</span>
                     {ev.is_peak && (
-                      <span className="rounded bg-[#c6f432]/15 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-[#c6f432]">
+                      <span className="rounded bg-[var(--theme-accent-soft)] px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-[var(--theme-accent)]">
                         PEAK
                       </span>
                     )}

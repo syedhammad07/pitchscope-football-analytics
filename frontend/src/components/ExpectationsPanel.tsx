@@ -28,7 +28,7 @@ function ordinal(n: number): string {
 export function ExpectationsPanel({ data }: { data: ExpectationsResponse }) {
   const badgeColor =
     data.classification === "OVERPERFORMING"
-      ? "text-[#c6f432] border-[#c6f432]/30 bg-[#c6f432]/10"
+      ? "theme-accent-pill"
       : data.classification === "UNDERPERFORMING"
         ? "text-[#fb7185] border-[#fb7185]/30 bg-[#fb7185]/10"
         : "text-zinc-200 border-white/15 bg-white/[0.05]";
@@ -42,7 +42,7 @@ export function ExpectationsPanel({ data }: { data: ExpectationsResponse }) {
   return (
     <div className="space-y-6">
       {/* Top Verdict Masthead */}
-      <div className="grid grid-cols-1 divide-y divide-white/[0.08] rounded-lg border border-white/[0.08] bg-[#111114] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+      <div className="grid grid-cols-1 divide-y divide-white/[0.08] rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
         <div className="p-5 lg:col-span-5">
           <div className="font-mono-num text-[10px] uppercase tracking-widest text-zinc-500">
             Performance vs Expectations Verdict
@@ -83,7 +83,7 @@ export function ExpectationsPanel({ data }: { data: ExpectationsResponse }) {
           <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-zinc-300">
             {data.sustainability.map((s, idx) => (
               <li key={idx} className="flex gap-2">
-                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#c6f432]" />
+                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[var(--theme-accent)]" />
                 <span>{s}</span>
               </li>
             ))}
@@ -97,14 +97,14 @@ export function ExpectationsPanel({ data }: { data: ExpectationsResponse }) {
           {data.expected_vs_actual.map((item) => (
             <div
               key={item.metric}
-              className="rounded-lg border border-white/[0.08] bg-[#111114] p-4"
+              className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-4"
             >
               <div className="flex items-center justify-between text-xs">
                 <span className="font-medium text-zinc-200">{item.metric}</span>
                 <span
                   className={`font-mono-num font-semibold ${
                     item.delta > 0
-                      ? "text-[#c6f432]"
+                      ? "text-[var(--theme-accent)]"
                       : item.delta < 0
                         ? "text-[#fb7185]"
                         : "text-zinc-300"
@@ -130,7 +130,7 @@ export function ExpectationsPanel({ data }: { data: ExpectationsResponse }) {
 
       {/* Asymmetric Radar + Percentile Ledger */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <div className="rounded-lg border border-white/[0.08] bg-[#111114] p-5 xl:col-span-5">
+        <div className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-5 xl:col-span-5">
           <div className="mb-2 flex items-center justify-between">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-200">
               {data.position_label} Percentile Radar
@@ -162,9 +162,9 @@ export function ExpectationsPanel({ data }: { data: ExpectationsResponse }) {
                 <Radar
                   name={data.player_name}
                   dataKey="percentile"
-                  stroke="#c6f432"
+                  stroke="var(--theme-accent)"
                   strokeWidth={2}
-                  fill="#c6f432"
+                  fill="var(--theme-accent)"
                   fillOpacity={0.18}
                 />
               </RadarChart>
@@ -172,7 +172,7 @@ export function ExpectationsPanel({ data }: { data: ExpectationsResponse }) {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-lg border border-white/[0.08] bg-[#111114] xl:col-span-7">
+        <div className="overflow-hidden rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] xl:col-span-7">
           <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-3 text-xs">
             <span className="font-semibold uppercase tracking-wider text-zinc-200">
               Positional Benchmark Breakdown
@@ -185,7 +185,7 @@ export function ExpectationsPanel({ data }: { data: ExpectationsResponse }) {
             {data.metric_percentiles.map((m) => {
               const barColor =
                 m.percentile >= 75
-                  ? "#c6f432"
+                  ? "var(--theme-accent)"
                   : m.percentile >= 45
                     ? "#38bdf8"
                     : "#fb7185";
@@ -226,8 +226,8 @@ export function ExpectationsPanel({ data }: { data: ExpectationsResponse }) {
 
       {/* Strengths & Weaknesses */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="rounded-lg border border-white/[0.08] bg-[#111114]">
-          <div className="border-b border-white/[0.07] px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[#c6f432]">
+        <div className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)]">
+          <div className="border-b border-white/[0.07] px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--theme-accent)]">
             Statistically Evident Strengths (≥ 72nd Pct)
           </div>
           <div className="divide-y divide-white/[0.06] text-xs">
@@ -240,7 +240,7 @@ export function ExpectationsPanel({ data }: { data: ExpectationsResponse }) {
                 <div key={s.metric} className="px-4 py-3">
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-zinc-100">{s.metric}</span>
-                    <span className="font-mono-num font-semibold text-[#c6f432]">
+                    <span className="font-mono-num font-semibold text-[var(--theme-accent)]">
                       {s.percentile.toFixed(0)}th pct
                     </span>
                   </div>
@@ -251,7 +251,7 @@ export function ExpectationsPanel({ data }: { data: ExpectationsResponse }) {
           </div>
         </div>
 
-        <div className="rounded-lg border border-white/[0.08] bg-[#111114]">
+        <div className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)]">
           <div className="border-b border-white/[0.07] px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[#fb7185]">
             Watch Areas & Weaknesses (≤ 35th Pct)
           </div>

@@ -34,7 +34,7 @@ export function MatchLogTable({
   return (
     <div className="space-y-6">
       {/* Minimal Editorial Match-by-Match xG Bars + xA / Goals Overlay */}
-      <div className="rounded-lg border border-white/[0.08] bg-[#111114] p-5">
+      <div className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-200">
@@ -84,9 +84,9 @@ export function MatchLogTable({
                 type="monotone"
                 dataKey="goals"
                 name="Goals"
-                stroke="#c6f432"
+                stroke="var(--theme-accent)"
                 strokeWidth={1.75}
-                dot={{ r: 3, fill: "#c6f432", strokeWidth: 0 }}
+                dot={{ r: 3, fill: "var(--theme-accent)", strokeWidth: 0 }}
               />
             </ComposedChart>
           </ResponsiveContainer>
@@ -94,7 +94,7 @@ export function MatchLogTable({
       </div>
 
       {/* Stripe-Inspired Hairline Data Table */}
-      <div className="overflow-hidden rounded-lg border border-white/[0.08] bg-[#111114]">
+      <div className="overflow-hidden rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)]">
         <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-3 text-xs">
           <span className="font-semibold uppercase tracking-wider text-zinc-200">
             Appearance Ledger
@@ -103,7 +103,7 @@ export function MatchLogTable({
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-white/[0.07] bg-[#0d0d10] font-mono-num text-[10px] uppercase tracking-wider text-zinc-500">
+            <thead className="border-b border-white/[0.07] bg-[var(--theme-surface-2)] font-mono-num text-[10px] uppercase tracking-wider text-zinc-500">
               <tr>
                 <th className="px-4 py-2.5">Date</th>
                 <th className="px-4 py-2.5">Opponent</th>
@@ -126,7 +126,7 @@ export function MatchLogTable({
                     key={m.match_id}
                     onClick={() => onSelectMatch(isSelected ? null : m.match_id)}
                     className={`cursor-pointer transition-colors ${
-                      isSelected ? "bg-[#c6f432]/10" : "hover:bg-white/[0.03]"
+                      isSelected ? "bg-[var(--theme-accent-soft)]" : "hover:bg-white/[0.03]"
                     }`}
                   >
                     <td className="font-mono-num px-4 py-2.5 text-zinc-500">
@@ -149,7 +149,7 @@ export function MatchLogTable({
                     </td>
                     <td
                       className={`font-mono-num px-3 py-2.5 text-right font-semibold ${
-                        (m.goals ?? 0) > 0 ? "text-[#c6f432]" : "text-zinc-600"
+                        (m.goals ?? 0) > 0 ? "text-[var(--theme-accent)]" : "text-zinc-600"
                       }`}
                     >
                       {m.goals ?? 0}

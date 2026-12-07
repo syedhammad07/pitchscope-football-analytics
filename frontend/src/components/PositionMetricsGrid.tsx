@@ -117,14 +117,14 @@ export function ShotOutcomeBar({ shots }: { shots: ShotItem[] }) {
   };
   const total = shots.length;
   const segments = [
-    { key: "Goal", label: "Goals", count: counts.Goal, color: "#c6f432" },
+    { key: "Goal", label: "Goals", count: counts.Goal, color: "var(--theme-accent)" },
     { key: "Saved", label: "Saved", count: counts.Saved, color: "#38bdf8" },
     { key: "Blocked", label: "Blocked", count: counts.Blocked, color: "#52525b" },
     { key: "Missed", label: "Off Target", count: counts.Missed, color: "#fb7185" },
   ];
 
   return (
-    <div className="rounded-lg border border-white/[0.08] bg-[#111114] p-4">
+    <div className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-4">
       <div className="mb-2.5 flex items-center justify-between text-xs">
         <span className="font-medium text-zinc-200">Shot Outcome Breakdown</span>
         <span className="font-mono-num text-[11px] text-zinc-400">
@@ -168,7 +168,7 @@ export function PositionMetricsGrid({
   const mins = dashboard.season_totals.minutes_played ?? 0;
 
   return (
-    <div className="rounded-lg border border-white/[0.08] bg-[#111114]">
+    <div className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)]">
       <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-3">
         <div>
           <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-200">

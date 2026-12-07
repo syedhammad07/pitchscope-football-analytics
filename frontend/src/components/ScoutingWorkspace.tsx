@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { api } from "../api/client";
-import type { CanonicalPosition, ScoutingRecommendResponse } from "../types/api";
+import type {
+  CanonicalPosition,
+  ScoutingRecommendResponse,
+  SyncedCompetitionItem,
+} from "../types/api";
 import { POSITION_LABELS } from "../types/api";
 
 const ALL_POSITIONS: Array<"ALL" | CanonicalPosition> = [
@@ -23,13 +27,20 @@ function fmtMv(val: number | null): string {
 }
 
 interface ScoutingWorkspaceProps {
-  onOpenPlayer: (playerId: number) => void;
+  onOpenPlayer: (playerId: number, compCode?: string | null) => void;
+  competitions: SyncedCompetitionItem[];
+  competitionFilter: string;
+  onCompetitionFilterChange: (code: string) => void;
 }
 
-export function ScoutingWorkspace({ onOpenPlayer }: ScoutingWorkspaceProps) {
+export function ScoutingWorkspace({
+  onOpenPlayer,
+  competitions,
+  competitionFilter,
+  onCompetitionFilterChange,
+}: ScoutingWorkspaceProps) {
   const [preset, setPreset] = useState<"all" | "outperformers" | "underrated" | "value">("outperformers");
   const [position, setPosition] = useState<string>("ALL");
-  const [competition, setCompetition] = useState<string>("");
   const [archetype, setArchetype] = useState<string>("");
   const [minMinutes, setMinMinutes] = useState<number>(270);
   const [minPercentile, setMinPercentile] = useState<number>(0);
@@ -43,7 +54,7 @@ export function ScoutingWorkspace({ onOpenPlayer }: ScoutingWorkspaceProps) {
     api
       .scoutingRecommend({
         position,
-        competition_code: competition || undefined,
+        competition_code: competitionFilter || undefined,
         archetype: archetype || undefined,
         preset,
         min_minutes: minMinutes,
@@ -54,7 +65,7 @@ export function ScoutingWorkspace({ onOpenPlayer }: ScoutingWorkspaceProps) {
       .then(setData)
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [position, competition, archetype, preset, minMinutes, minPercentile, maxBudgetM]);
+  }, [position, competitionFilter, archetype, preset, minMinutes, minPercentile, maxBudgetM]);
 
   const visibleClusters =
     data?.clusters.filter((c) => position === "ALL" || c.position === position).slice(0, 6) ?? [];
@@ -62,10 +73,10 @@ export function ScoutingWorkspace({ onOpenPlayer }: ScoutingWorkspaceProps) {
   return (
     <div className="space-y-6">
       {/* Masthead */}
-      <section className="border-b border-white/[0.08] pb-5">
+      <section className="border-b border-[var(--theme-border)] pb-5">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div>
-            <div className="font-mono-num text-[10px] uppercase tracking-[0.2em] text-[#c6f432]">
+            <div className="font-mono-num text-[10px] uppercase tracking-[0.2em] text-[var(--theme-accent)]">
               Expansion · Talent Identification, Transfer Recommender & ML Clustering
             </div>
             <h1 className="font-display mt-1 text-3xl font-bold text-zinc-50">
@@ -86,7 +97,7 @@ export function ScoutingWorkspace({ onOpenPlayer }: ScoutingWorkspaceProps) {
               </div>
               <div className="px-5">
                 <div className="text-[10px] uppercase tracking-wider text-zinc-500">Shortlist</div>
-                <div className="font-display font-mono-num mt-0.5 text-2xl font-bold text-[#c6f432]">
+                <div className="font-display font-mono-num mt-0.5 text-2xl font-bold text-[var(--theme-accent)]">
                   {data.summary.matching_candidates}
                 </div>
               </div>
@@ -104,7 +115,7 @@ export function ScoutingWorkspace({ onOpenPlayer }: ScoutingWorkspaceProps) {
       </section>
 
       {/* Filter & Preset Controls */}
-      <div className="space-y-3 rounded-lg border border-white/[0.08] bg-[#111114] p-4">
+      <div className="space-y-3 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Talent Discovery Presets */}
           <div className="flex flex-wrap gap-1">
@@ -119,7 +130,7 @@ export function ScoutingWorkspace({ onOpenPlayer }: ScoutingWorkspaceProps) {
                 onClick={() => setPreset(item.key)}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                   preset === item.key
-                    ? "bg-[#c6f432] text-zinc-950"
+                    ? "bg-[var(--theme-accent)] text-[var(--theme-accent-ink)]"
                     : "text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-100"
                 }`}
               >
@@ -152,19 +163,22 @@ export function ScoutingWorkspace({ onOpenPlayer }: ScoutingWorkspaceProps) {
         {/* Fine-Grained Transfer Recommendation Filters */}
         <div className="grid grid-cols-2 gap-2.5 border-t border-white/[0.07] pt-3 sm:grid-cols-5">
           <select
-            value={competition}
-            onChange={(e) => setCompetition(e.target.value)}
-            className="rounded-md border border-white/[0.1] bg-[#09090b] px-2.5 py-1.5 text-xs text-zinc-200"
+            value={competitionFilter}
+            onChange={(e) => onCompetitionFilterChange(e.target.value)}
+            className="rounded-md border border-white/[0.1] bg-[var(--theme-canvas)] px-2.5 py-1.5 text-xs text-zinc-200"
           >
-            <option value="">Competition: All</option>
-            <option value="SB_9">1. Bundesliga 2023/24</option>
-            <option value="SB_55">UEFA Euro 2024</option>
+            <option value="">Competition: All ({competitions.length})</option>
+            {competitions.map((c) => (
+              <option key={`${c.code}-${c.season_year}`} value={c.code}>
+                {c.name} ({c.season_label})
+              </option>
+            ))}
           </select>
 
           <select
             value={archetype}
             onChange={(e) => setArchetype(e.target.value)}
-            className="rounded-md border border-white/[0.1] bg-[#09090b] px-2.5 py-1.5 text-xs text-zinc-200"
+            className="rounded-md border border-white/[0.1] bg-[var(--theme-canvas)] px-2.5 py-1.5 text-xs text-zinc-200"
           >
             <option value="">Style: All Archetypes</option>
             {(data?.available_archetypes ?? []).map((a) => (
@@ -177,7 +191,7 @@ export function ScoutingWorkspace({ onOpenPlayer }: ScoutingWorkspaceProps) {
           <select
             value={minMinutes}
             onChange={(e) => setMinMinutes(Number(e.target.value))}
-            className="rounded-md border border-white/[0.1] bg-[#09090b] px-2.5 py-1.5 font-mono-num text-xs text-zinc-200"
+            className="rounded-md border border-white/[0.1] bg-[var(--theme-canvas)] px-2.5 py-1.5 font-mono-num text-xs text-zinc-200"
           >
             <option value={180}>Min Mins: 180&apos;</option>
             <option value={270}>Min Mins: 270&apos;</option>
@@ -189,7 +203,7 @@ export function ScoutingWorkspace({ onOpenPlayer }: ScoutingWorkspaceProps) {
           <select
             value={minPercentile}
             onChange={(e) => setMinPercentile(Number(e.target.value))}
-            className="rounded-md border border-white/[0.1] bg-[#09090b] px-2.5 py-1.5 font-mono-num text-xs text-zinc-200"
+            className="rounded-md border border-white/[0.1] bg-[var(--theme-canvas)] px-2.5 py-1.5 font-mono-num text-xs text-zinc-200"
           >
             <option value={0}>Min Pct: Any</option>
             <option value={50}>Min Pct: ≥ 50th</option>
@@ -200,7 +214,7 @@ export function ScoutingWorkspace({ onOpenPlayer }: ScoutingWorkspaceProps) {
           <select
             value={maxBudgetM}
             onChange={(e) => setMaxBudgetM(e.target.value)}
-            className="rounded-md border border-white/[0.1] bg-[#09090b] px-2.5 py-1.5 font-mono-num text-xs text-zinc-200"
+            className="rounded-md border border-white/[0.1] bg-[var(--theme-canvas)] px-2.5 py-1.5 font-mono-num text-xs text-zinc-200"
           >
             <option value="">Budget: Any</option>
             <option value="25">Budget ≤ €25M</option>
@@ -230,8 +244,8 @@ export function ScoutingWorkspace({ onOpenPlayer }: ScoutingWorkspaceProps) {
                   onClick={() => setArchetype(selected ? "" : c.archetype)}
                   className={`rounded-lg border p-4 text-left transition-colors ${
                     selected
-                      ? "border-[#c6f432]/60 bg-[#c6f432]/[0.06]"
-                      : "border-white/[0.08] bg-[#111114] hover:border-white/20"
+                      ? "border-[var(--theme-accent-border)] bg-[var(--theme-accent-soft)]"
+                      : "border-[var(--theme-border)] bg-[var(--theme-surface)] hover:border-white/20"
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -244,10 +258,10 @@ export function ScoutingWorkspace({ onOpenPlayer }: ScoutingWorkspaceProps) {
                     {c.signature_traits.map((tr) => (
                       <span
                         key={tr.metric}
-                        className="rounded border border-white/[0.08] bg-[#09090b] px-2 py-0.5 font-mono-num text-[10px] text-zinc-300"
+                        className="rounded border border-[var(--theme-border)] bg-[var(--theme-canvas)] px-2 py-0.5 font-mono-num text-[10px] text-zinc-300"
                       >
                         {tr.metric.split(" /")[0]}{" "}
-                        <span className={tr.z_score >= 0 ? "text-[#c6f432]" : "text-zinc-500"}>
+                        <span className={tr.z_score >= 0 ? "text-[var(--theme-accent)]" : "text-zinc-500"}>
                           {tr.z_score >= 0 ? "+" : ""}
                           {tr.z_score}σ
                         </span>
@@ -262,7 +276,7 @@ export function ScoutingWorkspace({ onOpenPlayer }: ScoutingWorkspaceProps) {
       )}
 
       {/* Shortlist Ledger */}
-      <div className="overflow-hidden rounded-lg border border-white/[0.08] bg-[#111114]">
+      <div className="overflow-hidden rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)]">
         <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-3 text-xs">
           <span className="font-semibold uppercase tracking-wider text-zinc-200">
             Recommended Talent Shortlist
@@ -274,7 +288,7 @@ export function ScoutingWorkspace({ onOpenPlayer }: ScoutingWorkspaceProps) {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-white/[0.07] bg-[#0d0d10] font-mono-num text-[10px] uppercase tracking-wider text-zinc-500">
+            <thead className="border-b border-white/[0.07] bg-[var(--theme-surface-2)] font-mono-num text-[10px] uppercase tracking-wider text-zinc-500">
               <tr>
                 <th className="px-4 py-2.5">Player</th>
                 <th className="px-3 py-2.5">Role</th>
@@ -312,7 +326,7 @@ export function ScoutingWorkspace({ onOpenPlayer }: ScoutingWorkspaceProps) {
                   <td className="font-mono-num px-3 py-3 text-right font-semibold text-zinc-200">
                     {r.composite_percentile.toFixed(1)}
                   </td>
-                  <td className="font-mono-num px-3 py-3 text-right font-bold text-[#c6f432]">
+                  <td className="font-mono-num px-3 py-3 text-right font-bold text-[var(--theme-accent)]">
                     {r.suitability_score.toFixed(1)}
                   </td>
                   <td className="font-mono-num px-3 py-3 text-right text-zinc-400">
@@ -320,8 +334,8 @@ export function ScoutingWorkspace({ onOpenPlayer }: ScoutingWorkspaceProps) {
                   </td>
                   <td className="px-4 py-3 text-right">
                     <button
-                      onClick={() => onOpenPlayer(r.player_id)}
-                      className="inline-flex items-center gap-1 rounded border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:border-[#c6f432]/50 hover:text-[#c6f432]"
+                      onClick={() => onOpenPlayer(r.player_id, r.competition_code)}
+                      className="inline-flex items-center gap-1 rounded border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:border-[var(--theme-accent-border)] hover:text-[var(--theme-accent)]"
                     >
                       Dossier
                       <ArrowUpRight className="h-3 w-3" />
@@ -335,7 +349,7 @@ export function ScoutingWorkspace({ onOpenPlayer }: ScoutingWorkspaceProps) {
       </div>
 
       {data && (
-        <div className="rounded-lg border border-white/[0.07] bg-[#0d0d10] p-4 text-[11px] text-zinc-500">
+        <div className="rounded-lg border border-white/[0.07] bg-[var(--theme-surface-2)] p-4 text-[11px] text-zinc-500">
           {data.notes.map((n, i) => (
             <div key={i}>• {n}</div>
           ))}

@@ -20,6 +20,15 @@ export interface ProvenanceMeta {
   unit: string | null;
 }
 
+export interface SyncedCompetitionItem {
+  code: string;
+  name: string;
+  country: string | null;
+  season_year: number;
+  season_label: string;
+  player_records: number;
+}
+
 export interface PlayerSearchResult {
   id: number;
   full_name: string;
@@ -29,6 +38,8 @@ export interface PlayerSearchResult {
   current_team: string | null;
   external_ids: Record<string, string>;
   latest_season: number | null;
+  latest_competition_code: string | null;
+  latest_competition_name: string | null;
   latest_goals: number | null;
   latest_minutes: number | null;
 }

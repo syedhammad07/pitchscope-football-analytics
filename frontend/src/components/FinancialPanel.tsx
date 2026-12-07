@@ -46,7 +46,7 @@ export function FinancialPanel({
   return (
     <div className="space-y-6">
       {/* Header & Live Sync Control */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-[#111114] px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] px-5 py-4">
         <div>
           <div className="font-mono-num text-[10px] uppercase tracking-widest text-zinc-500">
             Transfer Fee & Financial Value Engine · Transfermarkt
@@ -60,7 +60,7 @@ export function FinancialPanel({
         <button
           onClick={() => onSyncTransfermarkt(data.has_financial_data)}
           disabled={syncing}
-          className="inline-flex items-center gap-2 rounded-md bg-[#c6f432] px-3.5 py-2 text-xs font-semibold text-zinc-950 transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-md bg-[var(--theme-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--theme-accent-ink)] transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
           {syncing
@@ -72,7 +72,7 @@ export function FinancialPanel({
       </div>
 
       {/* 3-Axis Financial Conclusion (Sporting / Financial / Transfer Value) */}
-      <div className="grid grid-cols-1 divide-y divide-white/[0.08] rounded-lg border border-white/[0.08] bg-[#111114] md:grid-cols-3 md:divide-x md:divide-y-0">
+      <div className="grid grid-cols-1 divide-y divide-white/[0.08] rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] md:grid-cols-3 md:divide-x md:divide-y-0">
         <div className="p-5">
           <div className="font-mono-num text-[10px] uppercase tracking-widest text-zinc-500">
             1. Sporting Performance
@@ -93,7 +93,7 @@ export function FinancialPanel({
           <div className="font-mono-num text-[10px] uppercase tracking-widest text-zinc-500">
             3. Transfer Value Verdict
           </div>
-          <div className="mt-2 text-sm font-semibold text-[#c6f432]">
+          <div className="mt-2 text-sm font-semibold text-[var(--theme-accent)]">
             {data.evaluations.transfer_value}
           </div>
         </div>
@@ -102,7 +102,7 @@ export function FinancialPanel({
       {data.has_financial_data && data.summary && (
         <>
           {/* Key Financial Figures Strip */}
-          <div className="grid grid-cols-2 divide-x divide-white/[0.08] rounded-lg border border-white/[0.08] bg-[#111114] py-4 sm:grid-cols-4">
+          <div className="grid grid-cols-2 divide-x divide-white/[0.08] rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] py-4 sm:grid-cols-4">
             <div className="px-5">
               <div className="text-[11px] text-zinc-500">Reference Transfer Fee</div>
               <div className="font-display font-mono-num mt-1 text-2xl font-bold text-zinc-50">
@@ -117,7 +117,7 @@ export function FinancialPanel({
             </div>
             <div className="px-5">
               <div className="text-[11px] text-zinc-500">Current Est. Market Value</div>
-              <div className="font-display font-mono-num mt-1 text-2xl font-bold text-[#c6f432]">
+              <div className="font-display font-mono-num mt-1 text-2xl font-bold text-[var(--theme-accent)]">
                 {fmtEur(data.summary.current_market_value_eur)}
               </div>
               <div className="mt-1 font-mono-num text-[10px] text-zinc-500">
@@ -154,7 +154,7 @@ export function FinancialPanel({
 
           {/* Historical Market Value Curve */}
           {mvChart.length > 0 && (
-            <div className="rounded-lg border border-white/[0.08] bg-[#111114] p-5">
+            <div className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-5">
               <div className="mb-4 flex items-center justify-between">
                 <div>
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-200">
@@ -173,8 +173,8 @@ export function FinancialPanel({
                   <AreaChart data={mvChart} margin={{ top: 8, right: 16, left: -12, bottom: 0 }}>
                     <defs>
                       <linearGradient id="mvFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#c6f432" stopOpacity={0.28} />
-                        <stop offset="95%" stopColor="#c6f432" stopOpacity={0} />
+                        <stop offset="5%" stopColor="var(--theme-accent)" stopOpacity={0.28} />
+                        <stop offset="95%" stopColor="var(--theme-accent)" stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
@@ -202,7 +202,7 @@ export function FinancialPanel({
                     <Area
                       type="monotone"
                       dataKey="valueM"
-                      stroke="#c6f432"
+                      stroke="var(--theme-accent)"
                       strokeWidth={2}
                       fill="url(#mvFill)"
                     />
@@ -214,13 +214,13 @@ export function FinancialPanel({
 
           {/* Transfer History Ledger */}
           {data.transfers.length > 0 && (
-            <div className="overflow-hidden rounded-lg border border-white/[0.08] bg-[#111114]">
+            <div className="overflow-hidden rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)]">
               <div className="border-b border-white/[0.07] px-4 py-3 text-xs font-semibold uppercase tracking-wider text-zinc-200">
                 Transfer History Ledger
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-white/[0.07] bg-[#0d0d10] font-mono-num text-[10px] uppercase tracking-wider text-zinc-500">
+                  <thead className="border-b border-white/[0.07] bg-[var(--theme-surface-2)] font-mono-num text-[10px] uppercase tracking-wider text-zinc-500">
                     <tr>
                       <th className="px-4 py-2.5">Date</th>
                       <th className="px-4 py-2.5">Move</th>
@@ -261,7 +261,7 @@ export function FinancialPanel({
       )}
 
       {/* Methodology & Disclaimers */}
-      <div className="rounded-lg border border-white/[0.07] bg-[#0d0d10] p-4 text-[11px] text-zinc-400">
+      <div className="rounded-lg border border-white/[0.07] bg-[var(--theme-surface-2)] p-4 text-[11px] text-zinc-400">
         <ul className="space-y-1">
           {data.notes.map((n, i) => (
             <li key={i}>• {n}</li>

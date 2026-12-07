@@ -16,9 +16,10 @@ import type {
   ComparisonResponse,
   PlayerSearchResult,
   SimilarPlayersResponse,
+  SyncedCompetitionItem,
 } from "../types/api";
 
-const SERIES_COLORS = ["#c6f432", "#38bdf8", "#fb7185", "#a78bfa"];
+const SERIES_COLORS = ["var(--theme-accent)", "#38bdf8", "#fb7185", "#a78bfa"];
 
 function fmtEurShort(val: number | null): string {
   if (val === null) return "—";
@@ -29,11 +30,17 @@ function fmtEurShort(val: number | null): string {
 interface ComparePanelProps {
   primaryPlayerId: number;
   primaryPosition: CanonicalPosition | null;
+  competitions?: SyncedCompetitionItem[];
 }
 
-export function ComparePanel({ primaryPlayerId, primaryPosition }: ComparePanelProps) {
+export function ComparePanel({
+  primaryPlayerId,
+  primaryPosition,
+  competitions = [],
+}: ComparePanelProps) {
   const [compareIds, setCompareIds] = useState<number[]>([primaryPlayerId]);
   const [query, setQuery] = useState("");
+  const [leagueFilter, setLeagueFilter] = useState("");
   const [suggestions, setSuggestions] = useState<PlayerSearchResult[]>([]);
   const [similarData, setSimilarData] = useState<SimilarPlayersResponse | null>(null);
   const [result, setResult] = useState<ComparisonResponse | null>(null);
@@ -57,7 +64,12 @@ export function ComparePanel({ primaryPlayerId, primaryPosition }: ComparePanelP
 
   useEffect(() => {
     api
-      .searchPlayers(query, query ? undefined : primaryPosition ?? undefined, 20)
+      .searchPlayers(
+        query,
+        query || leagueFilter ? undefined : primaryPosition ?? undefined,
+        25,
+        leagueFilter || undefined
+      )
       .then((res) => {
         const filtered = res.filter((p) => p.id !== primaryPlayerId);
         setSuggestions(filtered);
@@ -70,7 +82,7 @@ export function ComparePanel({ primaryPlayerId, primaryPosition }: ComparePanelP
         });
       })
       .catch(() => {});
-  }, [query, primaryPlayerId, primaryPosition]);
+  }, [query, leagueFilter, primaryPlayerId, primaryPosition]);
 
   useEffect(() => {
     if (compareIds.length < 2) {
@@ -96,7 +108,7 @@ export function ComparePanel({ primaryPlayerId, primaryPosition }: ComparePanelP
   return (
     <div className="space-y-6">
       {/* Player Selection Strip */}
-      <div className="rounded-lg border border-white/[0.08] bg-[#111114] p-4">
+      <div className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="font-mono-num text-[10px] uppercase tracking-widest text-zinc-500">
@@ -106,7 +118,7 @@ export function ComparePanel({ primaryPlayerId, primaryPosition }: ComparePanelP
               {result?.players.map((p, idx) => (
                 <span
                   key={p.player_id}
-                  className="inline-flex items-center gap-2 rounded-md border border-white/15 bg-[#09090b] px-2.5 py-1 text-xs font-medium text-zinc-100"
+                  className="inline-flex items-center gap-2 rounded-md border border-white/15 bg-[var(--theme-canvas)] px-2.5 py-1 text-xs font-medium text-zinc-100"
                 >
                   <span
                     className="h-2 w-2 rounded-full"
@@ -130,15 +142,32 @@ export function ComparePanel({ primaryPlayerId, primaryPosition }: ComparePanelP
             </div>
           </div>
 
-          <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-zinc-500" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Add player to compare..."
-              className="w-full rounded-md border border-white/[0.1] bg-[#09090b] py-1.5 pl-8 pr-3 text-xs text-zinc-100 placeholder-zinc-500 outline-none focus:border-white/25"
-            />
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            {competitions.length > 0 && (
+              <select
+                value={leagueFilter}
+                onChange={(e) => setLeagueFilter(e.target.value)}
+                aria-label="Filter comparison peers by league"
+                className="rounded-md border border-white/[0.1] bg-[var(--theme-canvas)] px-2.5 py-1.5 text-xs text-zinc-200 outline-none focus:border-white/25"
+              >
+                <option value="">All Leagues & Tournaments</option>
+                {competitions.map((c) => (
+                  <option key={`${c.code}-${c.season_year}`} value={c.code}>
+                    {c.name} ({c.season_label})
+                  </option>
+                ))}
+              </select>
+            )}
+            <div className="relative w-full sm:w-56">
+              <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-zinc-500" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Add player to compare..."
+                className="w-full rounded-md border border-white/[0.1] bg-[var(--theme-canvas)] py-1.5 pl-8 pr-3 text-xs text-zinc-100 placeholder-zinc-500 outline-none focus:border-white/25"
+              />
+            </div>
           </div>
         </div>
 
@@ -153,7 +182,7 @@ export function ComparePanel({ primaryPlayerId, primaryPosition }: ComparePanelP
                 key={s.id}
                 onClick={() => addPlayer(s.id)}
                 disabled={compareIds.length >= 4}
-                className="inline-flex items-center gap-1 rounded border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 text-[11px] text-zinc-300 hover:border-white/20 hover:text-white disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded border border-[var(--theme-border)] bg-white/[0.03] px-2 py-0.5 text-[11px] text-zinc-300 hover:border-white/20 hover:text-white disabled:opacity-40"
               >
                 <Plus className="h-3 w-3 text-zinc-500" />
                 {s.full_name}
@@ -186,7 +215,7 @@ export function ComparePanel({ primaryPlayerId, primaryPosition }: ComparePanelP
       {result && !loading && (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
           {/* Radar Overlay */}
-          <div className="rounded-lg border border-white/[0.08] bg-[#111114] p-5 xl:col-span-5">
+          <div className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] p-5 xl:col-span-5">
             <div className="mb-2 flex items-center justify-between">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-200">
                 {result.evaluation_position_label} Percentile Radar
@@ -233,13 +262,13 @@ export function ComparePanel({ primaryPlayerId, primaryPosition }: ComparePanelP
           </div>
 
           {/* Side-by-Side Per-90 Comparison Matrix */}
-          <div className="overflow-hidden rounded-lg border border-white/[0.08] bg-[#111114] xl:col-span-7">
+          <div className="overflow-hidden rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] xl:col-span-7">
             <div className="border-b border-white/[0.07] px-4 py-3 text-xs font-semibold uppercase tracking-wider text-zinc-200">
               Side-by-Side Per-90 & Context Matrix
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-white/[0.07] bg-[#0d0d10] font-mono-num text-[10px] uppercase tracking-wider text-zinc-500">
+                <thead className="border-b border-white/[0.07] bg-[var(--theme-surface-2)] font-mono-num text-[10px] uppercase tracking-wider text-zinc-500">
                   <tr>
                     <th className="px-4 py-2.5">Metric</th>
                     {result.players.map((p, idx) => (
@@ -331,14 +360,14 @@ export function ComparePanel({ primaryPlayerId, primaryPosition }: ComparePanelP
 
       {/* Cosine Similarity Player Lookalikes (Section 23C ML Similarity) */}
       {similarData && similarData.similar_players.length > 0 && (
-        <div className="overflow-hidden rounded-lg border border-white/[0.08] bg-[#111114]">
+        <div className="overflow-hidden rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)]">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-3 text-xs">
             <div>
               <span className="font-semibold uppercase tracking-wider text-zinc-200">
                 ML Cosine Similarity — Closest {similarData.position_label ?? similarData.position} Profiles
               </span>
               {similarData.archetype && (
-                <span className="ml-2 rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono-num text-[10px] text-[#c6f432]">
+                <span className="ml-2 rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono-num text-[10px] text-[var(--theme-accent)]">
                   {similarData.archetype}
                 </span>
               )}
@@ -361,7 +390,7 @@ export function ComparePanel({ primaryPlayerId, primaryPosition }: ComparePanelP
                     <span className="truncate text-xs font-semibold text-zinc-100">
                       {sp.player_name}
                     </span>
-                    <span className="font-mono-num text-xs font-bold text-[#c6f432]">
+                    <span className="font-mono-num text-xs font-bold text-[var(--theme-accent)]">
                       {sp.similarity_pct.toFixed(1)}%
                     </span>
                   </div>

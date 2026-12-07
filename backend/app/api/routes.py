@@ -210,6 +210,35 @@ async def sync_league_season(
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
+@router.get("/competitions")
+def list_synced_competitions(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
+    rows = db.execute(
+        select(
+            Competition.code,
+            Competition.name,
+            Competition.country,
+            Season.start_year,
+            Season.label,
+            func.count(PlayerSeasonSummary.id).label("player_records"),
+        )
+        .join(Season, Season.competition_id == Competition.id)
+        .join(PlayerSeasonSummary, PlayerSeasonSummary.season_id == Season.id)
+        .group_by(Competition.code, Competition.name, Competition.country, Season.start_year, Season.label)
+        .order_by(desc(Season.start_year), Competition.name)
+    ).all()
+    return [
+        {
+            "code": r[0],
+            "name": r[1],
+            "country": r[2],
+            "season_year": r[3],
+            "season_label": r[4],
+            "player_records": int(r[5]),
+        }
+        for r in rows
+    ]
+
+
 @router.get("/players/search", response_model=list[PlayerSearchResult])
 def search_players(
     q: str = Query("", description="Player name search query"),
@@ -257,25 +286,34 @@ def search_players(
     results: list[PlayerSearchResult] = []
     for p in players:
         ext_map = {e.source: e.external_id for e in p.external_ids}
-        latest_summary = db.execute(
-            select(PlayerSeasonSummary, Season)
+        summary_stmt = (
+            select(PlayerSeasonSummary, Season, Competition)
             .join(Season, PlayerSeasonSummary.season_id == Season.id)
+            .join(Competition, Season.competition_id == Competition.id)
             .where(PlayerSeasonSummary.player_id == p.id)
-            .order_by(desc(Season.start_year), desc(PlayerSeasonSummary.minutes))
-            .limit(1)
+        )
+        if league:
+            summary_stmt = summary_stmt.where(Competition.code == league)
+        latest_summary = db.execute(
+            summary_stmt.order_by(desc(PlayerSeasonSummary.minutes), desc(Season.start_year)).limit(1)
         ).first()
         results.append(
             PlayerSearchResult(
                 id=p.id,
                 full_name=p.full_name,
-                primary_position=p.primary_position,
-                position_label=CANONICAL_POSITIONS.get(p.primary_position or "", None),
-                secondary_positions=p.secondary_positions or [],
-                current_team=p.current_team.name if p.current_team else (
-                    latest_summary[0].team_name if latest_summary else None
+                primary_position=(latest_summary[0].canonical_position if latest_summary else None)
+                or p.primary_position,
+                position_label=CANONICAL_POSITIONS.get(
+                    ((latest_summary[0].canonical_position if latest_summary else None) or p.primary_position or ""),
+                    None,
                 ),
+                secondary_positions=p.secondary_positions or [],
+                current_team=(latest_summary[0].team_name if latest_summary else None)
+                or (p.current_team.name if p.current_team else None),
                 external_ids=ext_map,
                 latest_season=latest_summary[1].start_year if latest_summary else None,
+                latest_competition_code=latest_summary[2].code if latest_summary else None,
+                latest_competition_name=latest_summary[2].name if latest_summary else None,
                 latest_goals=latest_summary[0].goals if latest_summary else None,
                 latest_minutes=latest_summary[0].minutes if latest_summary else None,
             )
@@ -584,6 +622,7 @@ def get_player_season_dashboard(
     player_id: int,
     season_year: int,
     source: str | None = Query(None, description="Optional explicit provider source (understat | statsbomb_open_data)"),
+    competition_code: str | None = Query(None, description="Optional competition code when a player has multiple competitions in one year"),
     position_override: str | None = Query(
         None, description="Optional manual position override (GK, CB, FB, CDM, CM, CAM, W, ST)"
     ),
@@ -604,8 +643,10 @@ def get_player_season_dashboard(
     )
     if source:
         stmt = stmt.where(PlayerSeasonSummary.source == source)
+    if competition_code:
+        stmt = stmt.where(Competition.code == competition_code)
 
-    rows = db.execute(stmt).all()
+    rows = db.execute(stmt.order_by(desc(PlayerSeasonSummary.minutes))).all()
     if not rows:
         raise HTTPException(
             status_code=404,
@@ -624,6 +665,10 @@ def get_player_season_dashboard(
     # Prefer named competition row over fallback UNDERSTAT bucket if both exist
     named_rows = [r for r in rows if r[2].code != "UNDERSTAT"]
     selected_rows = named_rows or rows
+    # If player played multiple distinct competitions in the same start year and no filter given, isolate the highest-minutes competition
+    if not competition_code and len({r[2].code for r in selected_rows}) > 1:
+        top_comp_code = selected_rows[0][2].code
+        selected_rows = [r for r in selected_rows if r[2].code == top_comp_code]
     # Deduplicate mid-season combined comma row if individual club rows exist
     if len(selected_rows) > 1:
         non_combined = [r for r in selected_rows if not (r[0].team_name and "," in r[0].team_name)]

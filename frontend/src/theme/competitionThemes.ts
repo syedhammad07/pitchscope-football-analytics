@@ -1,0 +1,280 @@
+export interface CompetitionTheme {
+  id: string;
+  label: string;
+  shortLabel: string;
+  category: "league" | "tournament" | "default";
+  canvas: string;
+  surface: string;
+  surface2: string;
+  border: string;
+  accent: string;
+  accentInk: string;
+  accentSoft: string;
+  accentBorder: string;
+  secondary: string;
+  ambientGlow: string;
+  pitchBase: string;
+  pitchStripe: string;
+  heatmapStops: [string, string, string, string];
+}
+
+export const COMPETITION_THEMES: Record<string, CompetitionTheme> = {
+  DEFAULT: {
+    id: "DEFAULT",
+    label: "PitchScope",
+    shortLabel: "ALL",
+    category: "default",
+    canvas: "#09090b",
+    surface: "#111114",
+    surface2: "#18181c",
+    border: "rgba(255, 255, 255, 0.08)",
+    accent: "#c6f432",
+    accentInk: "#09090b",
+    accentSoft: "rgba(198, 244, 50, 0.13)",
+    accentBorder: "rgba(198, 244, 50, 0.35)",
+    secondary: "#38bdf8",
+    ambientGlow: "rgba(198, 244, 50, 0.06)",
+    pitchBase: "#0e1114",
+    pitchStripe: "rgba(255, 255, 255, 0.015)",
+    heatmapStops: ["rgba(88,28,135,0.5)", "#e11d48", "#f97316", "#ebfa78"],
+  },
+
+  // --- TOP 5 EUROPEAN LEAGUES ---
+  SB_2: {
+    id: "SB_2",
+    label: "Premier League",
+    shortLabel: "EPL",
+    category: "league",
+    canvas: "#0c0713",
+    surface: "#150e22",
+    surface2: "#1e1430",
+    border: "rgba(196, 155, 255, 0.13)",
+    accent: "#00ff85",
+    accentInk: "#0c0713",
+    accentSoft: "rgba(0, 255, 133, 0.14)",
+    accentBorder: "rgba(0, 255, 133, 0.4)",
+    secondary: "#c084fc",
+    ambientGlow: "rgba(147, 51, 234, 0.18)",
+    pitchBase: "#120c1c",
+    pitchStripe: "rgba(192, 132, 252, 0.03)",
+    heatmapStops: ["rgba(88,28,135,0.55)", "#a855f7", "#04f5ff", "#00ff85"],
+  },
+  SB_11: {
+    id: "SB_11",
+    label: "La Liga",
+    shortLabel: "LALIGA",
+    category: "league",
+    canvas: "#120808",
+    surface: "#1c1010",
+    surface2: "#261616",
+    border: "rgba(255, 120, 110, 0.14)",
+    accent: "#ff4b44",
+    accentInk: "#ffffff",
+    accentSoft: "rgba(255, 75, 68, 0.16)",
+    accentBorder: "rgba(255, 75, 68, 0.45)",
+    secondary: "#ffb085",
+    ambientGlow: "rgba(255, 75, 68, 0.16)",
+    pitchBase: "#170d0d",
+    pitchStripe: "rgba(255, 75, 68, 0.028)",
+    heatmapStops: ["rgba(127,29,29,0.55)", "#ff4b44", "#fb923c", "#fef08a"],
+  },
+  SB_9: {
+    id: "SB_9",
+    label: "1. Bundesliga",
+    shortLabel: "BUNDESLIGA",
+    category: "league",
+    canvas: "#0f090a",
+    surface: "#191012",
+    surface2: "#231719",
+    border: "rgba(255, 255, 255, 0.1)",
+    accent: "#e30613",
+    accentInk: "#ffffff",
+    accentSoft: "rgba(227, 6, 19, 0.17)",
+    accentBorder: "rgba(227, 6, 19, 0.48)",
+    secondary: "#f4f4f5",
+    ambientGlow: "rgba(227, 6, 19, 0.16)",
+    pitchBase: "#140e0f",
+    pitchStripe: "rgba(255, 255, 255, 0.018)",
+    heatmapStops: ["rgba(120,10,20,0.55)", "#e30613", "#f97316", "#fde047"],
+  },
+  SB_12: {
+    id: "SB_12",
+    label: "Serie A",
+    shortLabel: "SERIE A",
+    category: "league",
+    canvas: "#070c15",
+    surface: "#0e1726",
+    surface2: "#142238",
+    border: "rgba(56, 189, 248, 0.15)",
+    accent: "#00a8ff",
+    accentInk: "#050b14",
+    accentSoft: "rgba(0, 168, 255, 0.15)",
+    accentBorder: "rgba(0, 168, 255, 0.42)",
+    secondary: "#7dd3fc",
+    ambientGlow: "rgba(0, 143, 215, 0.18)",
+    pitchBase: "#0a1320",
+    pitchStripe: "rgba(56, 189, 248, 0.025)",
+    heatmapStops: ["rgba(12,74,110,0.55)", "#0284c7", "#38bdf8", "#e0f2fe"],
+  },
+  SB_7: {
+    id: "SB_7",
+    label: "Ligue 1",
+    shortLabel: "LIGUE 1",
+    category: "league",
+    canvas: "#070c18",
+    surface: "#0f182e",
+    surface2: "#162342",
+    border: "rgba(147, 197, 253, 0.14)",
+    accent: "#d4ff00",
+    accentInk: "#070c18",
+    accentSoft: "rgba(212, 255, 0, 0.14)",
+    accentBorder: "rgba(212, 255, 0, 0.4)",
+    secondary: "#60a5fa",
+    ambientGlow: "rgba(37, 99, 235, 0.2)",
+    pitchBase: "#0b1324",
+    pitchStripe: "rgba(96, 165, 250, 0.025)",
+    heatmapStops: ["rgba(30,58,138,0.55)", "#2563eb", "#84cc16", "#d4ff00"],
+  },
+
+  // --- MAJOR INTERNATIONAL TOURNAMENTS ---
+  SB_55: {
+    id: "SB_55",
+    label: "UEFA Euro 2024",
+    shortLabel: "EURO 2024",
+    category: "tournament",
+    canvas: "#080d1c",
+    surface: "#101a35",
+    surface2: "#17254a",
+    border: "rgba(250, 204, 21, 0.16)",
+    accent: "#facc15",
+    accentInk: "#080d1c",
+    accentSoft: "rgba(250, 204, 21, 0.15)",
+    accentBorder: "rgba(250, 204, 21, 0.42)",
+    secondary: "#38bdf8",
+    ambientGlow: "rgba(29, 78, 216, 0.22)",
+    pitchBase: "#0c1428",
+    pitchStripe: "rgba(250, 204, 21, 0.02)",
+    heatmapStops: ["rgba(30,64,175,0.55)", "#2563eb", "#eab308", "#fef08a"],
+  },
+  SB_43: {
+    id: "SB_43",
+    label: "FIFA World Cup 2022",
+    shortLabel: "WORLD CUP",
+    category: "tournament",
+    canvas: "#14070d",
+    surface: "#220d17",
+    surface2: "#2e1220",
+    border: "rgba(232, 196, 104, 0.18)",
+    accent: "#e8c468",
+    accentInk: "#14070d",
+    accentSoft: "rgba(232, 196, 104, 0.16)",
+    accentBorder: "rgba(232, 196, 104, 0.45)",
+    secondary: "#f43f5e",
+    ambientGlow: "rgba(138, 21, 56, 0.28)",
+    pitchBase: "#1a0a12",
+    pitchStripe: "rgba(232, 196, 104, 0.024)",
+    heatmapStops: ["rgba(138,21,56,0.6)", "#be123c", "#d97706", "#f5d78e"],
+  },
+  SB_223: {
+    id: "SB_223",
+    label: "Copa América 2024",
+    shortLabel: "COPA AMÉRICA",
+    category: "tournament",
+    canvas: "#080d1b",
+    surface: "#111a33",
+    surface2: "#192647",
+    border: "rgba(255, 184, 0, 0.17)",
+    accent: "#ffb800",
+    accentInk: "#080d1b",
+    accentSoft: "rgba(255, 184, 0, 0.15)",
+    accentBorder: "rgba(255, 184, 0, 0.45)",
+    secondary: "#ef4444",
+    ambientGlow: "rgba(239, 68, 68, 0.16)",
+    pitchBase: "#0d152a",
+    pitchStripe: "rgba(255, 184, 0, 0.022)",
+    heatmapStops: ["rgba(30,58,138,0.55)", "#ef4444", "#f97316", "#ffb800"],
+  },
+  SB_16: {
+    id: "SB_16",
+    label: "UEFA Champions League",
+    shortLabel: "UCL",
+    category: "tournament",
+    canvas: "#070a19",
+    surface: "#0f1530",
+    surface2: "#161f45",
+    border: "rgba(96, 165, 250, 0.16)",
+    accent: "#60a5fa",
+    accentInk: "#070a19",
+    accentSoft: "rgba(96, 165, 250, 0.16)",
+    accentBorder: "rgba(96, 165, 250, 0.42)",
+    secondary: "#e0f2fe",
+    ambientGlow: "rgba(59, 130, 246, 0.2)",
+    pitchBase: "#0b1026",
+    pitchStripe: "rgba(147, 197, 253, 0.025)",
+    heatmapStops: ["rgba(30,27,75,0.6)", "#2563eb", "#38bdf8", "#e0f2fe"],
+  },
+};
+
+// Map Understat codes & competition names seamlessly to the exact same broadcast themes
+const ALIAS_MAP: Record<string, string> = {
+  EPL: "SB_2",
+  LA_LIGA: "SB_11",
+  BUNDESLIGA: "SB_9",
+  SERIE_A: "SB_12",
+  LIGUE_1: "SB_7",
+  EURO_2024: "SB_55",
+  WC_2022: "SB_43",
+  COPA_2024: "SB_223",
+  UCL: "SB_16",
+};
+
+export function resolveCompetitionTheme(
+  competitionCode?: string | null,
+  competitionName?: string | null
+): CompetitionTheme {
+  if (competitionCode) {
+    const upper = competitionCode.toUpperCase();
+    if (COMPETITION_THEMES[upper]) return COMPETITION_THEMES[upper];
+    if (ALIAS_MAP[upper] && COMPETITION_THEMES[ALIAS_MAP[upper]]) {
+      return COMPETITION_THEMES[ALIAS_MAP[upper]];
+    }
+  }
+  const lower = (competitionName || "").toLowerCase();
+  if (lower.includes("premier league")) return COMPETITION_THEMES.SB_2;
+  if (lower.includes("la liga")) return COMPETITION_THEMES.SB_11;
+  if (lower.includes("bundesliga")) return COMPETITION_THEMES.SB_9;
+  if (lower.includes("serie a")) return COMPETITION_THEMES.SB_12;
+  if (lower.includes("ligue 1")) return COMPETITION_THEMES.SB_7;
+  if (lower.includes("euro")) return COMPETITION_THEMES.SB_55;
+  if (lower.includes("world cup")) return COMPETITION_THEMES.SB_43;
+  if (lower.includes("copa")) return COMPETITION_THEMES.SB_223;
+  if (lower.includes("champions league")) return COMPETITION_THEMES.SB_16;
+  return COMPETITION_THEMES.DEFAULT;
+}
+
+export function applyCompetitionThemeToRoot(theme: CompetitionTheme): void {
+  const root = document.documentElement;
+  root.style.setProperty("--theme-canvas", theme.canvas);
+  root.style.setProperty("--theme-surface", theme.surface);
+  root.style.setProperty("--theme-surface-2", theme.surface2);
+  root.style.setProperty("--theme-border", theme.border);
+  root.style.setProperty("--theme-accent", theme.accent);
+  root.style.setProperty("--theme-accent-ink", theme.accentInk);
+  root.style.setProperty("--theme-accent-soft", theme.accentSoft);
+  root.style.setProperty("--theme-accent-border", theme.accentBorder);
+  root.style.setProperty("--theme-secondary", theme.secondary);
+  root.style.setProperty("--theme-ambient", theme.ambientGlow);
+  root.style.setProperty("--theme-pitch-base", theme.pitchBase);
+  root.style.setProperty("--theme-pitch-stripe", theme.pitchStripe);
+}
+
+export const COMPETITION_ORDER = [
+  "SB_2",   // Premier League
+  "SB_11",  // La Liga
+  "SB_9",   // 1. Bundesliga
+  "SB_12",  // Serie A
+  "SB_7",   // Ligue 1
+  "SB_55",  // UEFA Euro 2024
+  "SB_43",  // FIFA World Cup 2022
+  "SB_223", // Copa América 2024
+];

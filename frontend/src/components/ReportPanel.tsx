@@ -45,9 +45,9 @@ export function ReportPanel({ report, loading, onRegenerate }: ReportPanelProps)
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       {/* Report Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-[#111114] px-5 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] px-5 py-3.5">
         <div>
-          <div className="font-mono-num text-[10px] uppercase tracking-widest text-[#c6f432]">
+          <div className="font-mono-num text-[10px] uppercase tracking-widest text-[var(--theme-accent)]">
             Structured Player Performance Report · {report.generator}
           </div>
           <div className="mt-0.5 font-mono-num text-[11px] text-zinc-500">
@@ -59,7 +59,7 @@ export function ReportPanel({ report, loading, onRegenerate }: ReportPanelProps)
             onClick={handleCopy}
             className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/[0.08]"
           >
-            {copied ? <Check className="h-3.5 w-3.5 text-[#c6f432]" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? <Check className="h-3.5 w-3.5 text-[var(--theme-accent)]" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? "Copied" : "Copy Markdown"}
           </button>
           <button
@@ -72,7 +72,7 @@ export function ReportPanel({ report, loading, onRegenerate }: ReportPanelProps)
           <button
             onClick={onRegenerate}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#c6f432] px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:opacity-90 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--theme-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--theme-accent-ink)] hover:opacity-90 disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             Refresh
@@ -81,7 +81,7 @@ export function ReportPanel({ report, loading, onRegenerate }: ReportPanelProps)
       </div>
 
       {/* Editorial Document Surface */}
-      <article className="divide-y divide-white/[0.08] rounded-lg border border-white/[0.08] bg-[#111114]">
+      <article className="divide-y divide-white/[0.08] rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)]">
         {/* Dossier Metadata Header */}
         <div className="p-6">
           <div className="font-mono-num text-[10px] uppercase tracking-[0.2em] text-zinc-500">
@@ -107,8 +107,8 @@ export function ReportPanel({ report, loading, onRegenerate }: ReportPanelProps)
           </div>
 
           {report.ai_executive_summary && (
-            <div className="mt-5 rounded-md border border-[#c6f432]/25 bg-[#c6f432]/[0.05] p-4 text-xs leading-relaxed text-zinc-200">
-              <div className="mb-1.5 font-mono-num text-[10px] font-semibold uppercase tracking-widest text-[#c6f432]">
+            <div className="mt-5 rounded-md border border-[var(--theme-accent-border)] bg-[var(--theme-accent-soft)] p-4 text-xs leading-relaxed text-zinc-200">
+              <div className="mb-1.5 font-mono-num text-[10px] font-semibold uppercase tracking-widest text-[var(--theme-accent)]">
                 AI Executive Synthesis ({report.generator})
               </div>
               <p className="whitespace-pre-line">{report.ai_executive_summary}</p>
@@ -127,7 +127,7 @@ export function ReportPanel({ report, loading, onRegenerate }: ReportPanelProps)
               {s.overall_performance.observations}
             </p>
             <p className="text-zinc-400">
-              <span className="font-mono-num text-[11px] uppercase text-[#c6f432]">Interpretation: </span>
+              <span className="font-mono-num text-[11px] uppercase text-[var(--theme-accent)]">Interpretation: </span>
               {s.overall_performance.interpretation}
             </p>
           </div>
@@ -136,13 +136,13 @@ export function ReportPanel({ report, loading, onRegenerate }: ReportPanelProps)
         {/* Sections 2 & 3 */}
         <section className="grid grid-cols-1 divide-y divide-white/[0.08] md:grid-cols-2 md:divide-x md:divide-y-0">
           <div className="p-6">
-            <h3 className="font-mono-num text-[11px] font-semibold uppercase tracking-widest text-[#c6f432]">
+            <h3 className="font-mono-num text-[11px] font-semibold uppercase tracking-widest text-[var(--theme-accent)]">
               Section 2 · Strengths
             </h3>
             <ul className="mt-3 space-y-2 text-xs leading-relaxed text-zinc-300">
               {s.strengths.map((item, idx) => (
                 <li key={idx} className="flex gap-2">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#c6f432]" />
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--theme-accent)]" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -169,7 +169,7 @@ export function ReportPanel({ report, loading, onRegenerate }: ReportPanelProps)
             <h3 className="font-mono-num text-[11px] font-semibold uppercase tracking-widest text-zinc-400">
               Section 4 · Performance vs Expectations
             </h3>
-            <span className="font-mono-num text-xs font-semibold text-[#c6f432]">
+            <span className="font-mono-num text-xs font-semibold text-[var(--theme-accent)]">
               {s.performance_vs_expectations.classification} (
               {s.performance_vs_expectations.composite_percentile ?? "—"}/100)
             </span>
@@ -190,17 +190,17 @@ export function ReportPanel({ report, loading, onRegenerate }: ReportPanelProps)
             {s.financial_evaluation.observations}
           </p>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded border border-white/[0.07] bg-[#0c0c0f] p-3 text-xs">
+            <div className="rounded border border-white/[0.07] bg-[var(--theme-surface-2)] p-3 text-xs">
               <div className="font-mono-num text-[10px] uppercase text-zinc-500">Sporting</div>
               <div className="mt-1 text-zinc-200">{s.financial_evaluation.verdicts.sporting_performance}</div>
             </div>
-            <div className="rounded border border-white/[0.07] bg-[#0c0c0f] p-3 text-xs">
+            <div className="rounded border border-white/[0.07] bg-[var(--theme-surface-2)] p-3 text-xs">
               <div className="font-mono-num text-[10px] uppercase text-zinc-500">Financial</div>
               <div className="mt-1 text-zinc-200">{s.financial_evaluation.verdicts.financial_performance}</div>
             </div>
-            <div className="rounded border border-white/[0.07] bg-[#0c0c0f] p-3 text-xs">
+            <div className="rounded border border-white/[0.07] bg-[var(--theme-surface-2)] p-3 text-xs">
               <div className="font-mono-num text-[10px] uppercase text-zinc-500">Transfer Value</div>
-              <div className="mt-1 font-semibold text-[#c6f432]">
+              <div className="mt-1 font-semibold text-[var(--theme-accent)]">
                 {s.financial_evaluation.verdicts.transfer_value}
               </div>
             </div>
@@ -234,7 +234,7 @@ export function ReportPanel({ report, loading, onRegenerate }: ReportPanelProps)
                   {item.observation}
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-zinc-400">
-                  <span className="font-mono-num text-[10px] uppercase text-[#c6f432]">
+                  <span className="font-mono-num text-[10px] uppercase text-[var(--theme-accent)]">
                     Interpretation:{" "}
                   </span>
                   {item.interpretation}
@@ -245,7 +245,7 @@ export function ReportPanel({ report, loading, onRegenerate }: ReportPanelProps)
         </section>
 
         {/* Limitations Footer */}
-        <section className="bg-[#0d0d10] p-5 text-[11px] text-zinc-500">
+        <section className="bg-[var(--theme-surface-2)] p-5 text-[11px] text-zinc-500">
           <div className="font-mono-num mb-1.5 text-[10px] uppercase tracking-wider text-zinc-400">
             Assumptions & Data Limitations
           </div>

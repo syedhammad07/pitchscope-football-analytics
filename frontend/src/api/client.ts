@@ -14,6 +14,7 @@ import type {
   ShootingHeatmapResponse,
   ShotmapResponse,
   SimilarPlayersResponse,
+  SyncedCompetitionItem,
   TeamAnalysisResponse,
   TeamListItem,
 } from "../types/api";
@@ -43,8 +44,10 @@ export const api = {
   health: () =>
     fetchJson<{ status: string; counts: Record<string, number> }>("/api/health"),
 
-  searchPlayers: (q: string, position?: string, limit = 40) =>
-    fetchJson<PlayerSearchResult[]>("/api/players/search", { q, position, limit }),
+  listCompetitions: () => fetchJson<SyncedCompetitionItem[]>("/api/competitions"),
+
+  searchPlayers: (q: string, position?: string, limit = 40, league?: string) =>
+    fetchJson<PlayerSearchResult[]>("/api/players/search", { q, position, limit, league }),
 
   getPlayerProfile: (playerId: number) =>
     fetchJson<PlayerProfileResponse>(`/api/players/${playerId}`),
@@ -53,11 +56,12 @@ export const api = {
     playerId: number,
     seasonYear: number,
     positionOverride?: string,
-    source?: string
+    source?: string,
+    competitionCode?: string
   ) =>
     fetchJson<PlayerSeasonDashboardResponse>(
       `/api/players/${playerId}/seasons/${seasonYear}/dashboard`,
-      { position_override: positionOverride, source }
+      { position_override: positionOverride, source, competition_code: competitionCode }
     ),
 
   getShots: (
@@ -87,9 +91,15 @@ export const api = {
 
   getDataQuality: () => fetchJson<DataQualityResponse>("/api/data-quality"),
 
-  getExpectations: (playerId: number, seasonYear: number, positionOverride?: string) =>
+  getExpectations: (
+    playerId: number,
+    seasonYear: number,
+    positionOverride?: string,
+    competitionCode?: string
+  ) =>
     fetchJson<ExpectationsResponse>(`/api/players/${playerId}/seasons/${seasonYear}/expectations`, {
       position_override: positionOverride,
+      competition_code: competitionCode,
     }),
 
   syncFinancials: (playerId: number, force = false) =>

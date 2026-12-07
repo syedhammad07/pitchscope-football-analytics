@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import type { CompetitionTheme } from "../theme/competitionThemes";
+import { COMPETITION_THEMES } from "../theme/competitionThemes";
 import type { PitchEventItem, ShootingHeatmapResponse, ShotItem } from "../types/api";
 
 const PITCH_L = 105;
@@ -49,6 +51,7 @@ interface PitchCanvasProps {
   events?: PitchEventItem[];
   zoomHalf?: boolean;
   compact?: boolean;
+  theme?: CompetitionTheme;
 }
 
 export function PitchCanvas({
@@ -58,6 +61,7 @@ export function PitchCanvas({
   events = [],
   zoomHalf = true,
   compact = false,
+  theme = COMPETITION_THEMES.DEFAULT,
 }: PitchCanvasProps) {
   const [hoveredShot, setHoveredShot] = useState<ShotItem | null>(null);
   const [hoveredEvent, setHoveredEvent] = useState<PitchEventItem | null>(null);
@@ -81,11 +85,11 @@ export function PitchCanvas({
   }, [heatmap]);
 
   return (
-    <div className="overflow-hidden rounded-lg border border-white/[0.08] bg-[#0c0e11]">
+    <div className="theme-surface overflow-hidden rounded-lg border">
       {/* Architectural Pitch Header Strip */}
-      <div className="flex items-center justify-between border-b border-white/[0.07] bg-[#111114] px-4 py-2 text-[11px]">
+      <div className="flex items-center justify-between border-b border-white/[0.07] bg-black/20 px-4 py-2 text-[11px]">
         <div className="flex items-center gap-2 font-mono-num uppercase tracking-wider text-zinc-400">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#c6f432]" />
+          <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: theme.accent }} />
           {mode === "shotmap" && "Shot Telemetry · 105×68m"}
           {mode === "heatmap" &&
             `Shooting Density · ${
@@ -103,7 +107,10 @@ export function PitchCanvas({
       </div>
 
       {/* Pitch SVG Stage */}
-      <div className="relative flex justify-center bg-[#0a0c0e] px-3 py-4 sm:px-5">
+      <div
+        className="relative flex justify-center px-3 py-4 sm:px-5"
+        style={{ backgroundColor: theme.canvas }}
+      >
         <svg
           viewBox={viewBox}
           preserveAspectRatio="xMidYMid meet"
@@ -138,8 +145,8 @@ export function PitchCanvas({
             </marker>
           </defs>
 
-          {/* Architectural Matte Charcoal Pitch Base */}
-          <rect x={0} y={0} width={PITCH_L} height={PITCH_W} fill="#0e1114" rx={0.4} />
+          {/* Architectural Competition-Tinted Pitch Base */}
+          <rect x={0} y={0} width={PITCH_L} height={PITCH_W} fill={theme.pitchBase} rx={0.4} />
           {/* Subtle Mow Stripes */}
           {Array.from({ length: 12 }).map((_, idx) => (
             <rect
@@ -148,7 +155,7 @@ export function PitchCanvas({
               y={0}
               width={PITCH_L / 12}
               height={PITCH_W}
-              fill={idx % 2 === 0 ? "rgba(255,255,255,0.014)" : "transparent"}
+              fill={idx % 2 === 0 ? theme.pitchStripe : "transparent"}
             />
           ))}
 
@@ -203,8 +210,9 @@ export function PitchCanvas({
               width={2.2}
               height={7.32}
               fill="url(#goalNet)"
-              stroke="rgba(198,244,50,0.75)"
-              strokeWidth={0.34}
+              stroke={theme.accent}
+              strokeOpacity={0.8}
+              strokeWidth={0.36}
             />
           </g>
 
@@ -245,8 +253,8 @@ export function PitchCanvas({
                       cy={shot.norm_y}
                       r={r + 0.65}
                       fill="none"
-                      stroke="#c6f432"
-                      strokeOpacity={0.38}
+                      stroke={theme.accent}
+                      strokeOpacity={0.42}
                       strokeWidth={0.28}
                     />
                   )}
@@ -269,11 +277,11 @@ export function PitchCanvas({
                       r={isHover ? r * 1.25 : r}
                       fill={
                         isGoal
-                          ? "#c6f432"
+                          ? theme.accent
                           : isSaved
-                            ? "#38bdf8"
+                            ? theme.secondary
                             : isMissed
-                              ? "#0e1114"
+                              ? theme.pitchBase
                               : "#f59e0b"
                       }
                       fillOpacity={isMissed ? 0.85 : isGoal ? 0.96 : 0.82}
@@ -283,7 +291,7 @@ export function PitchCanvas({
                           : isGoal
                             ? "#f4f4f5"
                             : isSaved
-                              ? "#bae6fd"
+                              ? "#e0f2fe"
                               : isMissed
                                 ? "#fb7185"
                                 : "#fde68a"
@@ -386,16 +394,22 @@ export function PitchCanvas({
       </div>
 
       {/* Bottom Telemetry Bar & Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] bg-[#111114] px-4 py-2.5 text-[11px]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] bg-black/20 px-4 py-2.5 text-[11px]">
         {mode === "shotmap" && (
           <>
             <div className="flex flex-wrap items-center gap-4 text-zinc-400">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#c6f432] ring-2 ring-[#c6f432]/30" />
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: theme.accent }}
+                />
                 Goal
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#38bdf8]" />
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: theme.secondary }}
+                />
                 Saved
               </span>
               <span className="inline-flex items-center gap-1.5">

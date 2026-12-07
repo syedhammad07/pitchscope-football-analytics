@@ -1,27 +1,30 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #09090b;
-  --bg-surface-1: #111114;
-  --bg-surface-2: #18181c;
-  --bg-surface-3: #222228;
-  --border-hairline: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
+  --theme-canvas: #09090b;
+  --theme-surface: #111114;
+  --theme-surface-2: #18181c;
+  --theme-border: rgba(255, 255, 255, 0.08);
+  --theme-accent: #c6f432;
+  --theme-accent-ink: #09090b;
+  --theme-accent-soft: rgba(198, 244, 50, 0.13);
+  --theme-accent-border: rgba(198, 244, 50, 0.35);
+  --theme-secondary: #38bdf8;
+  --theme-ambient: rgba(198, 244, 50, 0.06);
+  --theme-pitch-base: #0e1114;
+  --theme-pitch-stripe: rgba(255, 255, 255, 0.015);
   --ink-primary: #f4f4f5;
   --ink-secondary: #a1a1aa;
   --ink-muted: #63636e;
-  --accent-pitch: #c6f432;
-  --signal-sky: #38bdf8;
-  --signal-coral: #fb7185;
-  --signal-amber: #f59e0b;
 }
 
 @layer base {
   body {
     font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: var(--bg-canvas);
+    background-color: var(--theme-canvas);
     color: var(--ink-primary);
     font-feature-settings: "ss01" on, "cv01" on;
+    transition: background-color 360ms ease, color 240ms ease;
   }
 
   .font-display {
@@ -35,13 +38,49 @@
   }
 }
 
-/* Precision hairline utility */
-.hairline {
-  border-color: rgba(255, 255, 255, 0.08);
+/* Smooth theme-reactive surfaces */
+.theme-canvas {
+  background-color: var(--theme-canvas);
+  transition: background-color 360ms ease;
 }
 
-.hairline-strong {
-  border-color: rgba(255, 255, 255, 0.16);
+.theme-surface {
+  background-color: var(--theme-surface);
+  border-color: var(--theme-border);
+  transition: background-color 360ms ease, border-color 360ms ease;
+}
+
+.theme-surface-2 {
+  background-color: var(--theme-surface-2);
+  border-color: var(--theme-border);
+  transition: background-color 360ms ease, border-color 360ms ease;
+}
+
+.theme-accent-bg {
+  background-color: var(--theme-accent);
+  color: var(--theme-accent-ink);
+  transition: background-color 280ms ease, color 280ms ease;
+}
+
+.theme-accent-text {
+  color: var(--theme-accent);
+  transition: color 280ms ease;
+}
+
+.theme-accent-pill {
+  background-color: var(--theme-accent-soft);
+  border-color: var(--theme-accent-border);
+  color: var(--theme-accent);
+  transition: background-color 280ms ease, border-color 280ms ease, color 280ms ease;
+}
+
+.theme-ambient-header {
+  background: radial-gradient(
+    900px 260px at 15% -40%,
+    var(--theme-ambient),
+    transparent 72%
+  );
+  transition: background 400ms ease;
 }
 
 /* Quiet minimal scrollbars */
@@ -53,9 +92,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.26);
 }
