@@ -229,7 +229,23 @@ def search_players(
             stmt = stmt.where(Season.start_year == season_year)
         stmt = stmt.distinct()
 
-    players = db.execute(stmt.order_by(Player.full_name).limit(limit)).scalars().all()
+    # Rank search results by minutes played (most active players first) when browsing or searching
+    minutes_subq = (
+        select(
+            PlayerSeasonSummary.player_id,
+            func.max(PlayerSeasonSummary.minutes).label("max_minutes"),
+        )
+        .group_by(PlayerSeasonSummary.player_id)
+        .subquery()
+    )
+    stmt = stmt.outerjoin(minutes_subq, minutes_subq.c.player_id == Player.id)
+    players = (
+        db.execute(
+            stmt.order_by(desc(func.coalesce(minutes_subq.c.max_minutes, 0)), Player.full_name).limit(limit)
+        )
+        .scalars()
+        .all()
+    )
     results: list[PlayerSearchResult] = []
     for p in players:
         ext_map = {e.source: e.external_id for e in p.external_ids}
