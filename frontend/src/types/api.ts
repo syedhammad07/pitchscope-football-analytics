@@ -518,3 +518,172 @@ export interface PlayerReportResponse {
   generated_at: string;
   markdown: string;
 }
+
+// --- Expansion: ML Similarity, Scouting & Transfer Recommender, Team Analysis ---
+export interface SimilarPlayersResponse {
+  target_player_id: number;
+  target_player_name: string;
+  target_team?: string | null;
+  target_competition?: string;
+  position: CanonicalPosition;
+  position_label?: string;
+  archetype: string | null;
+  composite_percentile?: number;
+  peer_pool_size?: number;
+  silhouette_score?: number | null;
+  similar_players: Array<{
+    player_id: number;
+    player_name: string;
+    team_name: string | null;
+    competition_name: string;
+    season_label: string;
+    minutes: number;
+    composite_percentile: number;
+    archetype: string;
+    market_value_eur: number | null;
+    similarity_pct: number;
+    cosine_raw: number;
+    shared_traits: string[];
+  }>;
+  note?: string;
+}
+
+export interface ScoutingClusterSummary {
+  position?: string;
+  cluster_id: number;
+  archetype: string;
+  player_count: number;
+  signature_traits: Array<{ metric: string; z_score: number }>;
+}
+
+export interface ScoutingRecommendationItem {
+  player_id: number;
+  player_name: string;
+  team_name: string | null;
+  position: CanonicalPosition;
+  position_label: string;
+  competition_code: string;
+  competition_name: string;
+  season_label: string;
+  season_year: number;
+  matches: number | null;
+  minutes: number;
+  goals: number;
+  assists: number | null;
+  xg: number | null;
+  xa: number | null;
+  composite_percentile: number;
+  suitability_score: number;
+  archetype: string;
+  market_value_eur: number | null;
+  budget_status: string;
+  tags: string[];
+  reasons: string[];
+}
+
+export interface ScoutingRecommendResponse {
+  filters: Record<string, unknown>;
+  summary: {
+    total_evaluated: number;
+    matching_candidates: number;
+    players_with_synced_market_value: number;
+    avg_cluster_silhouette: number | null;
+  };
+  available_archetypes: string[];
+  clusters: ScoutingClusterSummary[];
+  recommendations: ScoutingRecommendationItem[];
+  notes: string[];
+}
+
+export interface TeamListItem {
+  team_id: number;
+  team_name: string;
+  competition_code: string;
+  competition_name: string;
+  season_year: number;
+  season_label: string;
+  squad_size: number;
+  total_minutes: number;
+  total_goals: number;
+  total_xg: number;
+}
+
+export interface TeamAnalysisResponse {
+  team_id: number;
+  team_name: string;
+  competition_code: string;
+  competition_name: string;
+  season_year: number;
+  season_label: string;
+  record: {
+    matches_synced: number;
+    wins: number;
+    draws: number;
+    losses: number;
+    goals_for: number;
+    goals_against: number;
+    goal_difference: number;
+  };
+  attacking_efficiency: {
+    goals_scored: number;
+    assists: number;
+    total_shots: number;
+    total_xg: number;
+    goals_minus_xg: number;
+    xg_per_shot: number | null;
+    total_xa: number;
+  };
+  progression_and_defense: {
+    pass_accuracy_pct: number | null;
+    progressive_passes: number;
+    progressive_carries: number;
+    tackles_won: number;
+    interceptions: number;
+    pressures: number;
+  };
+  market_value_coverage: {
+    synced_players: number;
+    squad_size: number;
+    synced_total_eur: number | null;
+    note: string;
+  };
+  positional_depth: Array<{
+    position: CanonicalPosition;
+    position_label: string;
+    players_used: number;
+    regulars_180_plus: number;
+    total_minutes: number;
+    weighted_percentile: number | null;
+    status: string;
+    lead_player: string | null;
+    lead_player_id: number | null;
+  }>;
+  recruitment_gaps: Array<{
+    position: CanonicalPosition;
+    position_label: string;
+    reason: string;
+    severity: string;
+    suggested_targets: Array<{
+      player_id: number;
+      player_name: string;
+      team_name: string | null;
+      archetype: string;
+      composite_percentile: number;
+      suitability_score: number;
+    }>;
+  }>;
+  squad_roster: Array<{
+    player_id: number;
+    player_name: string;
+    position: CanonicalPosition;
+    matches: number | null;
+    minutes: number;
+    goals: number;
+    assists: number;
+    xg: number;
+    xa: number;
+    composite_percentile: number | null;
+    archetype: string | null;
+    market_value_eur: number | null;
+  }>;
+}

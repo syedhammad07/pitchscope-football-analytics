@@ -10,6 +10,8 @@ import { MatchLogTable } from "./components/MatchLogTable";
 import { PitchCanvas } from "./components/PitchCanvas";
 import { PositionMetricsGrid, ShotOutcomeBar } from "./components/PositionMetricsGrid";
 import { ReportPanel } from "./components/ReportPanel";
+import { ScoutingWorkspace } from "./components/ScoutingWorkspace";
+import { TeamWorkspace } from "./components/TeamWorkspace";
 import type {
   CanonicalPosition,
   DataQualityResponse,
@@ -27,6 +29,7 @@ import type {
 } from "./types/api";
 import { POSITION_LABELS } from "./types/api";
 
+type WorkspaceMode = "player" | "scouting" | "teams";
 type TabKey =
   | "overview"
   | "shots"
@@ -111,6 +114,7 @@ function getHeadlineMetrics(dashboard: PlayerSeasonDashboardResponse) {
 }
 
 export default function App() {
+  const [workspace, setWorkspace] = useState<WorkspaceMode>("player");
   const [activeTab, setActiveTab] = useState<TabKey>("overview");
   const [paletteOpen, setPaletteOpen] = useState(false);
 
@@ -398,23 +402,42 @@ export default function App() {
         onPosFilterChange={setPosFilter}
         players={players}
         selectedPlayerId={selectedPlayerId}
-        onSelectPlayer={(id) => setSelectedPlayerId(id)}
+        onSelectPlayer={(id) => {
+          setSelectedPlayerId(id);
+          setWorkspace("player");
+        }}
       />
 
       {/* Quiet Chrome Top Command Bar */}
       <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#09090b]/85 backdrop-blur-md">
-        <div className="mx-auto flex h-13 max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex h-13 max-w-[1400px] items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex shrink-0 items-center gap-3">
             <span className="font-display text-sm font-bold tracking-[0.14em] text-zinc-100">
               PITCHSCOPE
             </span>
             <span className="hidden h-3.5 w-px bg-white/15 sm:inline-block" />
-            {healthCounts && (
-              <span className="hidden font-mono-num text-[11px] text-zinc-500 lg:inline-flex lg:items-center lg:gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#c6f432]" />
-                {healthCounts.players ?? 0} players · {healthCounts.shots ?? 0} shots
-              </span>
-            )}
+            {/* Top-Level Workspace Switcher */}
+            <div className="inline-flex rounded-md border border-white/[0.09] bg-[#111114] p-0.5 text-[11px]">
+              {(
+                [
+                  ["player", "Player"],
+                  ["scouting", "Scouting & ML"],
+                  ["teams", "Teams"],
+                ] as Array<[WorkspaceMode, string]>
+              ).map(([modeKey, label]) => (
+                <button
+                  key={modeKey}
+                  onClick={() => setWorkspace(modeKey)}
+                  className={`rounded px-2.5 py-1 font-medium transition-colors ${
+                    workspace === modeKey
+                      ? "bg-[#c6f432] text-zinc-950"
+                      : "text-zinc-400 hover:text-zinc-100"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <button
@@ -469,8 +492,8 @@ export default function App() {
         </div>
       </header>
 
-      {/* Cross-Position Quick Switch Rail */}
-      {featuredRoster.length > 0 && (
+      {/* Cross-Position Quick Switch Rail (Player Workspace) */}
+      {workspace === "player" && featuredRoster.length > 0 && (
         <div className="border-b border-white/[0.06] bg-[#0c0c0f]">
           <div className="mx-auto flex max-w-[1400px] items-center gap-1.5 overflow-x-auto px-4 py-2 [scrollbar-width:none] sm:px-6 [&::-webkit-scrollbar]:hidden">
             <span className="mr-1 shrink-0 font-mono-num text-[10px] uppercase tracking-wider text-zinc-600">
@@ -512,6 +535,28 @@ export default function App() {
 
       {/* Main Editorial Workspace */}
       <main className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6">
+        {workspace === "scouting" && (
+          <ScoutingWorkspace
+            onOpenPlayer={(pid) => {
+              setSelectedPlayerId(pid);
+              setWorkspace("player");
+              setActiveTab("overview");
+            }}
+          />
+        )}
+
+        {workspace === "teams" && (
+          <TeamWorkspace
+            onOpenPlayer={(pid) => {
+              setSelectedPlayerId(pid);
+              setWorkspace("player");
+              setActiveTab("overview");
+            }}
+          />
+        )}
+
+        {workspace === "player" && (
+          <>
         {error && (
           <div className="mb-6 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
             {error}
@@ -1072,6 +1117,8 @@ export default function App() {
               </div>
             </div>
           </div>
+        )}
+          </>
         )}
       </main>
     </div>

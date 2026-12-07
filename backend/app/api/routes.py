@@ -11,6 +11,9 @@ from app.analytics.expectations import evaluate_player_expectations
 from app.analytics.financial import evaluate_financial_performance
 from app.analytics.form_peak import compute_form_and_peak
 from app.analytics.kde import HeatmapMode, compute_shooting_heatmap
+from app.analytics.scouting import run_scouting_recommender
+from app.analytics.scouting_ml import build_position_feature_matrix, find_similar_players
+from app.analytics.team_analysis import analyze_team, list_analyzable_teams
 from app.core.database import get_db
 from app.models.entities import (
     Competition,
@@ -1152,5 +1155,100 @@ async def create_player_report(
             position_override=position_override,
             use_llm=use_llm,
         )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+# --- Expansion Pillars A, B, C & D: Scouting, Transfer Recommender, ML Similarity & Team Analysis ---
+
+
+@router.get("/scouting/recommend")
+def scouting_recommendations(
+    position: str = Query("ALL", description="ALL | GK | CB | FB | CDM | CM | CAM | W | ST"),
+    competition_code: str | None = Query(None),
+    archetype: str | None = Query(None),
+    preset: Literal["all", "outperformers", "underrated", "value"] = Query("all"),
+    min_minutes: int = Query(270, ge=0, le=3500),
+    min_percentile: float = Query(0.0, ge=0.0, le=100.0),
+    max_budget_eur: float | None = Query(None, ge=0.0),
+    limit: int = Query(35, ge=1, le=100),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    return run_scouting_recommender(
+        db,
+        position=position,
+        competition_code=competition_code,
+        archetype=archetype,
+        preset=preset,
+        min_minutes=min_minutes,
+        min_percentile=min_percentile,
+        max_budget_eur=max_budget_eur,
+        limit=limit,
+    )
+
+
+@router.get("/scouting/clusters/{position}")
+def scouting_position_clusters(
+    position: str,
+    min_minutes: int = Query(270, ge=0, le=3500),
+    competition_code: str | None = Query(None),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        mat = build_position_feature_matrix(
+            db,
+            position=position,
+            min_minutes=min_minutes,
+            competition_code=competition_code,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    # Strip internal z_vector before JSON serialization
+    clean_players = [{k: v for k, v in p.items() if k != "z_vector"} for p in mat["players"]]
+    return {
+        "position": mat["position"],
+        "position_label": mat["position_label"],
+        "player_count": mat["player_count"],
+        "min_minutes": mat["min_minutes"],
+        "silhouette_score": mat["silhouette_score"],
+        "validation_note": mat["validation_note"],
+        "clusters": mat["clusters"],
+        "players": clean_players,
+    }
+
+
+@router.get("/players/{player_id}/similar")
+def get_similar_players(
+    player_id: int,
+    position_override: str | None = Query(None),
+    min_minutes: int = Query(270, ge=90, le=3000),
+    limit: int = Query(8, ge=1, le=20),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        return find_similar_players(
+            db,
+            player_id=player_id,
+            position_override=position_override,
+            min_minutes=min_minutes,
+            limit=limit,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/teams")
+def get_teams_list(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
+    return list_analyzable_teams(db)
+
+
+@router.get("/teams/{team_id}/analysis")
+def get_team_analysis(
+    team_id: int,
+    season_year: int | None = Query(None),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        return analyze_team(db, team_id=team_id, season_year=season_year)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc

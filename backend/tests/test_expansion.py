@@ -1,0 +1,166 @@
+from datetime import datetime, timezone
+
+import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.analytics.scouting import run_scouting_recommender
+from app.analytics.scouting_ml import build_position_feature_matrix, find_similar_players
+from app.analytics.team_analysis import analyze_team, list_analyzable_teams
+from app.core.database import Base
+from app.models.entities import (
+    Competition,
+    Match,
+    Player,
+    PlayerSeasonSummary,
+    Season,
+    Team,
+)
+
+
+@pytest.fixture()
+def expansion_db():
+    engine = create_engine(
+        "sqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+        future=True,
+    )
+    Base.metadata.create_all(bind=engine)
+    Session = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    db = Session()
+
+    comp = Competition(code="SB_9", name="1. Bundesliga", country="Germany", tier=1)
+    db.add(comp)
+    db.flush()
+    season = Season(competition_id=comp.id, label="2023/2024", start_year=2023)
+    db.add(season)
+    db.flush()
+
+    t1 = Team(name="Alpha United", normalized_name="alpha united")
+    t2 = Team(name="Beta Athletic", normalized_name="beta athletic")
+    db.add_all([t1, t2])
+    db.flush()
+
+    db.add(
+        Match(
+            season_id=season.id,
+            match_date=datetime(2024, 3, 10, tzinfo=timezone.utc),
+            home_team_id=t1.id,
+            away_team_id=t2.id,
+            home_team_name=t1.name,
+            away_team_name=t2.name,
+            home_goals=3,
+            away_goals=1,
+            source="statsbomb_open_data",
+            external_match_id="m-exp-1",
+        )
+    )
+
+    # Seed 14 Strikers with two clear playing-style profiles (poachers vs link-up creators)
+    strikers: list[Player] = []
+    for i in range(14):
+        team = t1 if i < 2 else t2
+        p = Player(
+            full_name=f"Striker {i}",
+            normalized_name=f"striker {i}",
+            primary_position="ST",
+            current_team_id=team.id,
+        )
+        db.add(p)
+        db.flush()
+        strikers.append(p)
+        is_poacher = i % 2 == 0
+        boost = i // 2
+        db.add(
+            PlayerSeasonSummary(
+                player_id=p.id,
+                season_id=season.id,
+                team_id=team.id,
+                team_name=team.name,
+                canonical_position="ST",
+                matches=22,
+                minutes=1800,
+                goals=(12 + boost * 2) if is_poacher else (5 + boost),
+                assists=(2 + boost // 2) if is_poacher else (7 + boost),
+                shots=(65 + boost * 5) if is_poacher else (32 + boost * 3),
+                key_passes=(10 + boost) if is_poacher else (38 + boost * 3),
+                xg=(11.5 + boost * 1.5) if is_poacher else (5.5 + boost * 0.7),
+                xa=(1.5 + boost * 0.3) if is_poacher else (6.5 + boost * 0.6),
+                extra_metrics={
+                    "touches_in_box": (210 + boost * 15) if is_poacher else (95 + boost * 8),
+                    "aerial_duels_won": (38 + boost * 4) if is_poacher else (12 + boost * 2),
+                    "pressures": (160 + boost * 10) if is_poacher else (410 + boost * 20),
+                },
+                source="statsbomb_open_data",
+            )
+        )
+
+    # Seed a GK and a CB on Alpha United so team depth analysis detects thin/missing roles
+    for role, name, extra in [
+        ("GK", "Alpha Keeper", {"gk_saves": 65, "gk_save_pct": 76.0, "gk_goals_conceded": 20, "clean_sheet": 11}),
+        ("CB", "Alpha CB", {"tackles_won": 38, "interceptions": 30, "clearances": 90, "blocks": 25, "pass_accuracy_pct": 87.0, "progressive_passes": 110}),
+    ]:
+        p = Player(full_name=name, normalized_name=name.lower(), primary_position=role, current_team_id=t1.id)
+        db.add(p)
+        db.flush()
+        db.add(
+            PlayerSeasonSummary(
+                player_id=p.id,
+                season_id=season.id,
+                team_id=t1.id,
+                team_name=t1.name,
+                canonical_position=role,
+                matches=22,
+                minutes=1980,
+                goals=0,
+                assists=0,
+                shots=1,
+                key_passes=2,
+                xg=0.1,
+                xa=0.1,
+                extra_metrics=extra,
+                source="statsbomb_open_data",
+            )
+        )
+
+    db.commit()
+    yield db, t1, strikers
+    db.close()
+    engine.dispose()
+
+
+def test_ml_clustering_and_cosine_similarity(expansion_db):
+    db, _t1, strikers = expansion_db
+
+    mat = build_position_feature_matrix(db, position="ST", min_minutes=270)
+    assert mat["player_count"] == 14
+    assert len(mat["clusters"]) >= 2
+    assert mat["silhouette_score"] is not None
+    assert mat["silhouette_score"] > 0.25  # Distinct poacher vs link-up profiles separate cleanly
+
+    # Striker 0 (poacher) should have another even-indexed poacher as top cosine match
+    sim = find_similar_players(db, player_id=strikers[0].id, limit=5)
+    assert len(sim["similar_players"]) == 5
+    top_match = sim["similar_players"][0]
+    assert top_match["similarity_pct"] > 90.0
+    assert int(top_match["player_name"].split()[-1]) % 2 == 0
+
+
+def test_scouting_recommender_and_team_analysis(expansion_db):
+    db, t1, _strikers = expansion_db
+
+    rec = run_scouting_recommender(db, position="ST", preset="outperformers", min_minutes=270)
+    assert rec["summary"]["total_evaluated"] == 14
+    assert len(rec["recommendations"]) > 0
+    assert rec["recommendations"][0]["suitability_score"] > 70.0
+
+    teams = list_analyzable_teams(db)
+    assert len(teams) == 2
+
+    ta = analyze_team(db, team_id=t1.id, season_year=2023)
+    assert ta["record"]["wins"] == 1
+    assert ta["record"]["goals_for"] == 3
+    assert len(ta["positional_depth"]) == 8
+    assert len(ta["recruitment_gaps"]) >= 1

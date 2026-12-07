@@ -11,7 +11,12 @@ import {
   Tooltip,
 } from "recharts";
 import { api } from "../api/client";
-import type { CanonicalPosition, ComparisonResponse, PlayerSearchResult } from "../types/api";
+import type {
+  CanonicalPosition,
+  ComparisonResponse,
+  PlayerSearchResult,
+  SimilarPlayersResponse,
+} from "../types/api";
 
 const SERIES_COLORS = ["#c6f432", "#38bdf8", "#fb7185", "#a78bfa"];
 
@@ -30,8 +35,17 @@ export function ComparePanel({ primaryPlayerId, primaryPosition }: ComparePanelP
   const [compareIds, setCompareIds] = useState<number[]>([primaryPlayerId]);
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<PlayerSearchResult[]>([]);
+  const [similarData, setSimilarData] = useState<SimilarPlayersResponse | null>(null);
   const [result, setResult] = useState<ComparisonResponse | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Load cosine-similarity lookalike players for the primary player
+  useEffect(() => {
+    api
+      .getSimilarPlayers(primaryPlayerId, primaryPosition ?? undefined, 8)
+      .then(setSimilarData)
+      .catch(() => setSimilarData(null));
+  }, [primaryPlayerId, primaryPosition]);
 
   // Keep primary player synced & auto-suggest a top same-position peer on first open
   useEffect(() => {
@@ -311,6 +325,61 @@ export function ComparePanel({ primaryPlayerId, primaryPosition }: ComparePanelP
                 </tbody>
               </table>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Cosine Similarity Player Lookalikes (Section 23C ML Similarity) */}
+      {similarData && similarData.similar_players.length > 0 && (
+        <div className="overflow-hidden rounded-lg border border-white/[0.08] bg-[#111114]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-3 text-xs">
+            <div>
+              <span className="font-semibold uppercase tracking-wider text-zinc-200">
+                ML Cosine Similarity — Closest {similarData.position_label ?? similarData.position} Profiles
+              </span>
+              {similarData.archetype && (
+                <span className="ml-2 rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono-num text-[10px] text-[#c6f432]">
+                  {similarData.archetype}
+                </span>
+              )}
+            </div>
+            <span className="font-mono-num text-[10px] text-zinc-500">
+              Pool: {similarData.peer_pool_size} peers · Click to overlay on radar
+            </span>
+          </div>
+          <div className="grid grid-cols-1 divide-y divide-white/[0.06] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+            {similarData.similar_players.slice(0, 4).map((sp) => {
+              const alreadyAdded = compareIds.includes(sp.player_id);
+              return (
+                <button
+                  key={sp.player_id}
+                  onClick={() => addPlayer(sp.player_id)}
+                  disabled={alreadyAdded || compareIds.length >= 4}
+                  className="p-4 text-left transition-colors hover:bg-white/[0.03] disabled:opacity-50"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="truncate text-xs font-semibold text-zinc-100">
+                      {sp.player_name}
+                    </span>
+                    <span className="font-mono-num text-xs font-bold text-[#c6f432]">
+                      {sp.similarity_pct.toFixed(1)}%
+                    </span>
+                  </div>
+                  <div className="mt-0.5 truncate text-[11px] text-zinc-500">
+                    {sp.team_name} · {sp.competition_name}
+                  </div>
+                  <div className="mt-2 flex items-center justify-between font-mono-num text-[10px] text-zinc-400">
+                    <span>{sp.archetype}</span>
+                    <span>{sp.composite_percentile.toFixed(0)}th</span>
+                  </div>
+                  {sp.shared_traits.length > 0 && (
+                    <div className="mt-1.5 truncate text-[10px] text-zinc-500">
+                      Shared: {sp.shared_traits.join(", ")}
+                    </div>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}

@@ -10,8 +10,12 @@ import type {
   PlayerReportResponse,
   PlayerSearchResult,
   PlayerSeasonDashboardResponse,
+  ScoutingRecommendResponse,
   ShootingHeatmapResponse,
   ShotmapResponse,
+  SimilarPlayersResponse,
+  TeamAnalysisResponse,
+  TeamListItem,
 } from "../types/api";
 
 async function fetchJson<T>(
@@ -120,4 +124,28 @@ export const api = {
       { position_override: positionOverride },
       "POST"
     ),
+
+  scoutingRecommend: (params: {
+    position?: string;
+    competition_code?: string;
+    archetype?: string;
+    preset?: string;
+    min_minutes?: number;
+    min_percentile?: number;
+    max_budget_eur?: number;
+    limit?: number;
+  }) => fetchJson<ScoutingRecommendResponse>("/api/scouting/recommend", params),
+
+  getSimilarPlayers: (playerId: number, positionOverride?: string, limit = 8) =>
+    fetchJson<SimilarPlayersResponse>(`/api/players/${playerId}/similar`, {
+      position_override: positionOverride,
+      limit,
+    }),
+
+  listTeams: () => fetchJson<TeamListItem[]>("/api/teams"),
+
+  getTeamAnalysis: (teamId: number, seasonYear?: number) =>
+    fetchJson<TeamAnalysisResponse>(`/api/teams/${teamId}/analysis`, {
+      season_year: seasonYear,
+    }),
 };
