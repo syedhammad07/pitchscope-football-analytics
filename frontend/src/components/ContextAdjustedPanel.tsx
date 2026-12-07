@@ -153,7 +153,8 @@ export function ContextAdjustedPanel({
                   className="h-1.5 w-1.5 rounded-full"
                   style={{ backgroundColor: STATE_COLORS[s.state] }}
                 />
-                {s.state.slice(0, 4)} {s.minute_share_pct.toFixed(0)}%
+                {s.state === "Drawing" ? "Draw" : s.state === "Leading" ? "Lead" : "Trail"}{" "}
+                {s.minute_share_pct.toFixed(0)}%
               </span>
             ))}
           </div>
