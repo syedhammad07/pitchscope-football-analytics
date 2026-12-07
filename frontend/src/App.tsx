@@ -394,14 +394,13 @@ export default function App() {
       .then((p) => {
         setProfile(p);
         const matchingUrlSeason =
-          preferredSeasonRef.current !== null
+          preferredSeasonRef.current !== null && p.id === initialUrl.current.playerId
             ? p.available_seasons.find(
                 (s) =>
                   s.season_year === preferredSeasonRef.current &&
                   (!preferredCompCode || s.competition_code === preferredCompCode)
               )
             : undefined;
-        preferredSeasonRef.current = null;
         const matchingPref = preferredCompCode
           ? p.available_seasons.find((s) => s.competition_code === preferredCompCode)
           : undefined;
