@@ -346,9 +346,17 @@ export default function App() {
       .catch((err) => setError(String(err)));
   }, [selectedPlayerId, preferredCompCode]);
 
-  // Load season dashboard, expectations, financials & matches
+  // Load season dashboard, expectations, financials & matches (guarded so player & season never mismatch)
   useEffect(() => {
-    if (selectedPlayerId === null || selectedSeason === null) return;
+    if (
+      selectedPlayerId === null ||
+      selectedSeason === null ||
+      !profile ||
+      profile.id !== selectedPlayerId
+    ) {
+      return;
+    }
+    let cancelled = false;
     setLoading(true);
     setError(null);
     setReport(null);
@@ -370,23 +378,44 @@ export default function App() {
       api.getFinancials(selectedPlayerId, selectedSeason, positionOverride || undefined),
     ])
       .then(([dash, matchLogs, exp, fin]) => {
+        if (cancelled) return;
         setDashboard(dash);
         setMatches(matchLogs);
         setExpectations(exp);
         setFinancials(fin);
       })
-      .catch((err) => setError(String(err)))
-      .finally(() => setLoading(false));
-  }, [selectedPlayerId, selectedSeason, selectedCompCode, positionOverride]);
+      .catch((err) => {
+        if (!cancelled) setError(String(err));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedPlayerId, profile, selectedSeason, selectedCompCode, positionOverride]);
 
   // Load Form & Career Peak
   useEffect(() => {
-    if (selectedPlayerId === null || selectedSeason === null) return;
+    if (
+      selectedPlayerId === null ||
+      selectedSeason === null ||
+      !profile ||
+      profile.id !== selectedPlayerId
+    ) {
+      return;
+    }
+    let cancelled = false;
     api
       .getFormPeak(selectedPlayerId, selectedSeason, formWindow, positionOverride || undefined)
-      .then(setFormPeak)
+      .then((res) => {
+        if (!cancelled) setFormPeak(res);
+      })
       .catch(() => {});
-  }, [selectedPlayerId, selectedSeason, formWindow, positionOverride]);
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedPlayerId, profile, selectedSeason, formWindow, positionOverride]);
 
   // Auto-generate Report when opening Report tab
   const loadReport = () => {
@@ -407,7 +436,15 @@ export default function App() {
 
   // Load shots & KDE heatmap
   useEffect(() => {
-    if (selectedPlayerId === null || selectedSeason === null) return;
+    if (
+      selectedPlayerId === null ||
+      selectedSeason === null ||
+      !profile ||
+      profile.id !== selectedPlayerId
+    ) {
+      return;
+    }
+    let cancelled = false;
     const hmMode =
       activeTab === "overview"
         ? "xg"
@@ -429,12 +466,17 @@ export default function App() {
       }),
     ])
       .then(([s, hm]) => {
+        if (cancelled) return;
         setShotmap(s);
         setHeatmap(hm);
       })
       .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [
     selectedPlayerId,
+    profile,
     selectedSeason,
     activeTab,
     pitchSubMode,
@@ -446,20 +488,37 @@ export default function App() {
 
   // Load spatial events & tactical Pass Sonar profile
   useEffect(() => {
-    if (selectedPlayerId === null || selectedSeason === null) return;
+    if (
+      selectedPlayerId === null ||
+      selectedSeason === null ||
+      !profile ||
+      profile.id !== selectedPlayerId
+    ) {
+      return;
+    }
+    let cancelled = false;
     api
       .getEvents(
         selectedPlayerId,
         selectedSeason,
         activeTab === "events" ? eventTypeFilter || undefined : undefined
       )
-      .then(setEventsData)
+      .then((res) => {
+        if (!cancelled) setEventsData(res);
+      })
       .catch(() => {});
     api
       .getTacticalProfile(selectedPlayerId, selectedSeason)
-      .then(setTacticalProfile)
-      .catch(() => setTacticalProfile(null));
-  }, [selectedPlayerId, selectedSeason, activeTab, eventTypeFilter]);
+      .then((res) => {
+        if (!cancelled) setTacticalProfile(res);
+      })
+      .catch(() => {
+        if (!cancelled) setTacticalProfile(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedPlayerId, profile, selectedSeason, activeTab, eventTypeFilter]);
 
   const isPlayerBookmarked = useMemo(
     () =>

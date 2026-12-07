@@ -366,12 +366,19 @@ def compute_best_xi(
             min_minutes=min_minutes,
             competition_code=competition_code,
         )
-        # Fallback if tournament pool has fewer players at high minutes threshold
+        # Fallback if tournament/knockout pool has fewer players at high minutes threshold
         if len(mat["players"]) < 3 and min_minutes > 150:
             mat = build_position_feature_matrix(
                 db,
                 position=pos,
                 min_minutes=150,
+                competition_code=competition_code,
+            )
+        if len(mat["players"]) < 2 and min_minutes > 45:
+            mat = build_position_feature_matrix(
+                db,
+                position=pos,
+                min_minutes=45,
                 competition_code=competition_code,
             )
         ranked = sorted(
