@@ -48,10 +48,34 @@ CORE_COMPETITIONS: list[tuple[int, int, int | None, str]] = [
 ]
 
 HISTORICAL_ERAS: list[tuple[int, int, int | None, str]] = [
-    (2, 44, 16, "Premier League 2003/04 (Arsenal Invincibles)"),
-    (11, 26, 16, "La Liga 2014/15 (MSN Era)"),
-    (11, 4, 16, "La Liga 2018/19 (Peak Messi)"),
+    # Additional International & Continental Tournaments (no domestic/league cups)
+    (1267, 107, 24, "African Cup of Nations 2023 (AFCON)"),
+    (55, 43, 24, "UEFA Euro 2020"),
+    (72, 107, 20, "FIFA Women's World Cup 2023"),
+    (53, 315, 16, "UEFA Women's Euro 2025"),
+    (53, 106, 12, "UEFA Women's Euro 2022"),
     (43, 3, 16, "FIFA World Cup 2018"),
+    (43, 54, None, "FIFA World Cup 1986"),
+    (43, 272, None, "FIFA World Cup 1970"),
+    (16, 39, None, "UEFA Champions League 2006/07 Final"),
+    (16, 37, None, "UEFA Champions League 2004/05 Final"),
+    (16, 44, None, "UEFA Champions League 2003/04 Final"),
+    (16, 76, None, "UEFA Champions League 1999/00 Final"),
+    # Global & Women's Leagues
+    (44, 107, 16, "Major League Soccer 2023 (MLS)"),
+    (1238, 108, 16, "Indian Super League 2021/22 (ISL)"),
+    (37, 281, 16, "FA Women's Super League 2023/24 (WSL)"),
+    (182, 281, 16, "Liga F 2023/24"),
+    (49, 107, 16, "NWSL 2023"),
+    (135, 281, 14, "Frauen-Bundesliga 2023/24"),
+    # Extra Top-5 League Seasons
+    (2, 44, 16, "Premier League 2003/04 (Arsenal Invincibles)"),
+    (9, 27, 16, "1. Bundesliga 2015/16"),
+    (7, 108, 16, "Ligue 1 2021/22"),
+    (11, 26, 16, "La Liga 2014/15 (MSN Era)"),
+    (11, 27, 16, "La Liga 2015/16"),
+    (11, 4, 16, "La Liga 2018/19 (Peak Messi)"),
+    (11, 42, 16, "La Liga 2019/20"),
 ]
 
 

@@ -7,7 +7,7 @@
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**PitchScope** is a full-stack football player analytics, tactical intelligence, and scouting platform supporting **all 8 canonical pitch positions** (`GK`, `CB`, `FB`, `CDM`, `CM`, `CAM`, `W`, `ST`) across **9 major competitions** — powered strictly by verified event-stream coordinates and live market data with **zero fabricated or simulated statistics**.
+**PitchScope** is a full-stack football player analytics, tactical intelligence, and scouting platform supporting **all 8 canonical pitch positions** (`GK`, `CB`, `FB`, `CDM`, `CM`, `CAM`, `W`, `ST`) across **18 major leagues & international tournaments** (44 seasons/editions, zero league cups) — powered strictly by verified event-stream coordinates and live market data with **zero fabricated or simulated statistics**.
 
 ---
 
@@ -31,12 +31,12 @@ Seeded reproducibly from official **StatsBomb Open Data** event streams + live *
 
 | Metric | Verified Count |
 | --- | ---: |
-| **Players Indexed** | `3,246` |
-| **Full Event-Stream Matches** | `316` |
-| **Exact-Coordinate Shots** | `8,090` |
-| **Exact-Coordinate Pitch Events** | `111,382` |
-| **Player-Season Summaries** | `4,352` |
-| **Competitions Covered** | `9` (Top-5 Leagues + UCL Finals `2008/09–2018/19` + Euro 2024 + World Cup `2018 & 2022` + Copa América `2024`) |
+| **Players Indexed** | `5,867` |
+| **Full Event-Stream Matches** | `573` |
+| **Exact-Coordinate Shots** | `14,767` |
+| **Exact-Coordinate Pitch Events** | `206,046` |
+| **Player-Season Summaries** | `8,425` |
+| **Competitions Covered (44 Editions)** | `18` (Top-5 Leagues, MLS, Indian Super League, FA WSL, Liga F, NWSL, Frauen-Bundesliga + UCL Finals `1999/00–2018/19`, UEFA Euro `2020 & 2024`, FIFA World Cup `1970, 1986, 2018, 2022`, Copa América `2024`, AFCON `2023`, FIFA Women's World Cup `2023`, UEFA Women's Euro `2022 & 2025`) |
 
 ---
 

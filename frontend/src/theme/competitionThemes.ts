@@ -150,8 +150,8 @@ export const COMPETITION_THEMES: Record<string, CompetitionTheme> = {
   // --- MAJOR INTERNATIONAL TOURNAMENTS ---
   SB_55: {
     id: "SB_55",
-    label: "UEFA Euro 2024",
-    shortLabel: "EURO 2024",
+    label: "UEFA Euro",
+    shortLabel: "EURO",
     category: "tournament",
     mode: "dark",
     canvas: "#080d1c",
@@ -170,7 +170,7 @@ export const COMPETITION_THEMES: Record<string, CompetitionTheme> = {
   },
   SB_43: {
     id: "SB_43",
-    label: "FIFA World Cup 2022",
+    label: "FIFA World Cup",
     shortLabel: "WORLD CUP",
     category: "tournament",
     mode: "dark",
@@ -228,6 +228,190 @@ export const COMPETITION_THEMES: Record<string, CompetitionTheme> = {
     pitchStripe: "rgba(147, 197, 253, 0.025)",
     heatmapStops: ["rgba(30,27,75,0.6)", "#2563eb", "#38bdf8", "#e0f2fe"],
   },
+
+  // --- ADDITIONAL INTERNATIONAL TOURNAMENTS ---
+  SB_1267: {
+    id: "SB_1267",
+    label: "African Cup of Nations",
+    shortLabel: "AFCON",
+    category: "tournament",
+    mode: "dark",
+    canvas: "#06110b",
+    surface: "#0c1f15",
+    surface2: "#132e20",
+    border: "rgba(34, 197, 94, 0.18)",
+    accent: "#22c55e",
+    accentInk: "#05110a",
+    accentSoft: "rgba(34, 197, 94, 0.15)",
+    accentBorder: "rgba(34, 197, 94, 0.44)",
+    secondary: "#facc15",
+    ambientGlow: "rgba(22, 163, 74, 0.2)",
+    pitchBase: "#091810",
+    pitchStripe: "rgba(250, 204, 21, 0.024)",
+    heatmapStops: ["rgba(20,83,45,0.6)", "#16a34a", "#eab308", "#fef08a"],
+  },
+  SB_72: {
+    id: "SB_72",
+    label: "FIFA Women's World Cup",
+    shortLabel: "WOMEN'S WC",
+    category: "tournament",
+    mode: "dark",
+    canvas: "#061217",
+    surface: "#0c2029",
+    surface2: "#132f3b",
+    border: "rgba(45, 212, 191, 0.17)",
+    accent: "#2dd4bf",
+    accentInk: "#041217",
+    accentSoft: "rgba(45, 212, 191, 0.15)",
+    accentBorder: "rgba(45, 212, 191, 0.42)",
+    secondary: "#fb7185",
+    ambientGlow: "rgba(20, 184, 166, 0.2)",
+    pitchBase: "#081921",
+    pitchStripe: "rgba(45, 212, 191, 0.026)",
+    heatmapStops: ["rgba(17,94,89,0.6)", "#14b8a6", "#f43f5e", "#fde047"],
+  },
+  SB_53: {
+    id: "SB_53",
+    label: "UEFA Women's Euro",
+    shortLabel: "WOMEN'S EURO",
+    category: "tournament",
+    mode: "dark",
+    canvas: "#0a0918",
+    surface: "#14122b",
+    surface2: "#1e1a3d",
+    border: "rgba(244, 114, 182, 0.18)",
+    accent: "#f472b6",
+    accentInk: "#0a0918",
+    accentSoft: "rgba(244, 114, 182, 0.16)",
+    accentBorder: "rgba(244, 114, 182, 0.44)",
+    secondary: "#38bdf8",
+    ambientGlow: "rgba(236, 72, 153, 0.2)",
+    pitchBase: "#100e24",
+    pitchStripe: "rgba(244, 114, 182, 0.024)",
+    heatmapStops: ["rgba(88,28,135,0.6)", "#ec4899", "#38bdf8", "#fef08a"],
+  },
+
+  // --- ADDITIONAL GLOBAL & WOMEN'S LEAGUES ---
+  SB_44: {
+    id: "SB_44",
+    label: "Major League Soccer",
+    shortLabel: "MLS",
+    category: "league",
+    mode: "dark",
+    canvas: "#0c0a0d",
+    surface: "#17131a",
+    surface2: "#221c26",
+    border: "rgba(239, 68, 68, 0.16)",
+    accent: "#ef4444",
+    accentInk: "#ffffff",
+    accentSoft: "rgba(239, 68, 68, 0.16)",
+    accentBorder: "rgba(239, 68, 68, 0.44)",
+    secondary: "#f4f4f5",
+    ambientGlow: "rgba(220, 38, 38, 0.18)",
+    pitchBase: "#130f15",
+    pitchStripe: "rgba(255, 255, 255, 0.02)",
+    heatmapStops: ["rgba(127,29,29,0.6)", "#ef4444", "#f97316", "#fef08a"],
+  },
+  SB_1238: {
+    id: "SB_1238",
+    label: "Indian Super League",
+    shortLabel: "ISL",
+    category: "league",
+    mode: "dark",
+    canvas: "#070b16",
+    surface: "#0f172b",
+    surface2: "#162240",
+    border: "rgba(251, 146, 60, 0.18)",
+    accent: "#fb923c",
+    accentInk: "#070b16",
+    accentSoft: "rgba(251, 146, 60, 0.16)",
+    accentBorder: "rgba(251, 146, 60, 0.45)",
+    secondary: "#38bdf8",
+    ambientGlow: "rgba(249, 115, 22, 0.18)",
+    pitchBase: "#0b1224",
+    pitchStripe: "rgba(251, 146, 60, 0.024)",
+    heatmapStops: ["rgba(30,58,138,0.55)", "#3b82f6", "#fb923c", "#fef08a"],
+  },
+  SB_37: {
+    id: "SB_37",
+    label: "FA Women's Super League",
+    shortLabel: "WSL",
+    category: "league",
+    mode: "dark",
+    canvas: "#120814",
+    surface: "#1f0f22",
+    surface2: "#2c1630",
+    border: "rgba(251, 113, 133, 0.17)",
+    accent: "#fb7185",
+    accentInk: "#120814",
+    accentSoft: "rgba(251, 113, 133, 0.16)",
+    accentBorder: "rgba(251, 113, 133, 0.44)",
+    secondary: "#c084fc",
+    ambientGlow: "rgba(225, 29, 72, 0.18)",
+    pitchBase: "#190c1c",
+    pitchStripe: "rgba(251, 113, 133, 0.024)",
+    heatmapStops: ["rgba(88,28,135,0.6)", "#e11d48", "#fb7185", "#fde047"],
+  },
+  SB_182: {
+    id: "SB_182",
+    label: "Liga F",
+    shortLabel: "LIGA F",
+    category: "league",
+    mode: "dark",
+    canvas: "#080b18",
+    surface: "#11172e",
+    surface2: "#192242",
+    border: "rgba(232, 121, 249, 0.18)",
+    accent: "#e879f9",
+    accentInk: "#080b18",
+    accentSoft: "rgba(232, 121, 249, 0.16)",
+    accentBorder: "rgba(232, 121, 249, 0.44)",
+    secondary: "#38bdf8",
+    ambientGlow: "rgba(192, 38, 211, 0.18)",
+    pitchBase: "#0d1326",
+    pitchStripe: "rgba(232, 121, 249, 0.024)",
+    heatmapStops: ["rgba(74,4,78,0.6)", "#c026d3", "#e879f9", "#fef08a"],
+  },
+  SB_49: {
+    id: "SB_49",
+    label: "NWSL",
+    shortLabel: "NWSL",
+    category: "league",
+    mode: "dark",
+    canvas: "#070c17",
+    surface: "#0f182c",
+    surface2: "#172440",
+    border: "rgba(248, 113, 113, 0.17)",
+    accent: "#f87171",
+    accentInk: "#070c17",
+    accentSoft: "rgba(248, 113, 113, 0.16)",
+    accentBorder: "rgba(248, 113, 113, 0.44)",
+    secondary: "#60a5fa",
+    ambientGlow: "rgba(239, 68, 68, 0.16)",
+    pitchBase: "#0b1324",
+    pitchStripe: "rgba(96, 165, 250, 0.024)",
+    heatmapStops: ["rgba(30,58,138,0.6)", "#3b82f6", "#f87171", "#fde047"],
+  },
+  SB_135: {
+    id: "SB_135",
+    label: "Frauen-Bundesliga",
+    shortLabel: "FRAUEN-BL",
+    category: "league",
+    mode: "dark",
+    canvas: "#10090b",
+    surface: "#1c1014",
+    surface2: "#28171d",
+    border: "rgba(251, 191, 36, 0.17)",
+    accent: "#f43f5e",
+    accentInk: "#ffffff",
+    accentSoft: "rgba(244, 63, 94, 0.16)",
+    accentBorder: "rgba(244, 63, 94, 0.45)",
+    secondary: "#fbbf24",
+    ambientGlow: "rgba(244, 63, 94, 0.18)",
+    pitchBase: "#160d10",
+    pitchStripe: "rgba(251, 191, 36, 0.022)",
+    heatmapStops: ["rgba(136,19,55,0.6)", "#e11d48", "#f59e0b", "#fef08a"],
+  },
 };
 
 // Map Understat codes & competition names seamlessly to the exact same broadcast themes
@@ -255,6 +439,15 @@ export function resolveCompetitionTheme(
     }
   }
   const lower = (competitionName || "").toLowerCase();
+  if (lower.includes("women's super league")) return COMPETITION_THEMES.SB_37;
+  if (lower.includes("women's world cup")) return COMPETITION_THEMES.SB_72;
+  if (lower.includes("women's euro")) return COMPETITION_THEMES.SB_53;
+  if (lower.includes("frauen")) return COMPETITION_THEMES.SB_135;
+  if (lower.includes("liga f")) return COMPETITION_THEMES.SB_182;
+  if (lower.includes("nwsl")) return COMPETITION_THEMES.SB_49;
+  if (lower.includes("major league soccer")) return COMPETITION_THEMES.SB_44;
+  if (lower.includes("indian super")) return COMPETITION_THEMES.SB_1238;
+  if (lower.includes("african cup")) return COMPETITION_THEMES.SB_1267;
   if (lower.includes("premier league")) return COMPETITION_THEMES.SB_2;
   if (lower.includes("la liga")) return COMPETITION_THEMES.SB_11;
   if (lower.includes("bundesliga")) return COMPETITION_THEMES.SB_9;
@@ -288,13 +481,22 @@ export function applyCompetitionThemeToRoot(theme: CompetitionTheme): void {
 }
 
 export const COMPETITION_ORDER = [
-  "SB_2",   // Premier League
-  "SB_11",  // La Liga
-  "SB_9",   // 1. Bundesliga
-  "SB_12",  // Serie A
-  "SB_7",   // Ligue 1
-  "SB_16",  // UEFA Champions League
-  "SB_55",  // UEFA Euro 2024
-  "SB_43",  // FIFA World Cup 2022
-  "SB_223", // Copa América 2024
+  "SB_2",    // Premier League
+  "SB_11",   // La Liga
+  "SB_9",    // 1. Bundesliga
+  "SB_12",   // Serie A
+  "SB_7",    // Ligue 1
+  "SB_16",   // UEFA Champions League
+  "SB_55",   // UEFA Euro
+  "SB_43",   // FIFA World Cup
+  "SB_223",  // Copa América
+  "SB_1267", // AFCON
+  "SB_72",   // FIFA Women's World Cup
+  "SB_53",   // UEFA Women's Euro
+  "SB_44",   // MLS
+  "SB_1238", // Indian Super League
+  "SB_37",   // FA Women's Super League
+  "SB_182",  // Liga F
+  "SB_49",   // NWSL
+  "SB_135",  // Frauen-Bundesliga
 ];
